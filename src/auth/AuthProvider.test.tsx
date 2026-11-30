@@ -138,6 +138,35 @@ describe('AuthProvider', () => {
       expect(mockedApi.login).not.toHaveBeenCalled();
     });
 
+    it('ignores a late failure of a manual retry once the connection already restored the session', async () => {
+      let failManualRetry: (error: unknown) => void = () => undefined;
+      mockedSession.hasStoredAccessToken.mockResolvedValue(true);
+      mockedApi.fetchCurrentUser
+        .mockRejectedValueOnce(new TypeError('Network request failed'))
+        .mockImplementationOnce(
+          () =>
+            new Promise((_resolve, reject) => {
+              failManualRetry = reject;
+            }),
+        )
+        .mockResolvedValue(master);
+      onlineManager.setOnline(false);
+
+      await renderProbe();
+      await screen.findByText('offline');
+
+      // 1. Людина натиснула «Спробувати ще раз» — запит ще йде
+      await fireEvent.press(screen.getByRole('button', { name: 'retry' }));
+      // 2. Мережа повернулась — автоматична спроба відновлює вхід
+      await act(async () => onlineManager.setOnline(true));
+      expect(await screen.findByText('signedIn:master')).toBeTruthy();
+
+      // 3. Ручна спроба нарешті закінчилась помилкою — офлайн-екран не повертається
+      await act(async () => failManualRetry(new TypeError('Network request failed')));
+      expect(screen.getByText('signedIn:master')).toBeTruthy();
+      expect(screen.queryByText('offline')).toBeNull();
+    });
+
     it('retries on demand', async () => {
       mockedSession.hasStoredAccessToken.mockResolvedValue(true);
       mockedApi.fetchCurrentUser

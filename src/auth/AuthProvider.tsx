@@ -61,15 +61,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setOnSessionExpired(null);
   }, []);
 
+  // Перевірку сесії можуть запустити одночасно кілька спроб: старт застосунку, повернення мережі
+  // і кнопка «Спробувати ще раз». Їхній результат має значення, лише поки застосунок його чекає
+  // (loading або offline). Якщо одна спроба вже відновила вхід або людина сама увійшла чи вийшла,
+  // пізня відповідь іншої спроби нічого не змінює.
+  const applyRestoredSession = useCallback((next: AuthState) => {
+    setState((prev) => (prev.status === 'loading' || prev.status === 'offline' ? next : prev));
+  }, []);
+
   useEffect(() => {
     let active = true;
     void resolveStoredSession().then((next) => {
-      if (active) setState(next);
+      if (active) applyRestoredSession(next);
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [applyRestoredSession]);
 
   // Повертаємось до перевірки сесії, щойно з'явився інтернет
   const offline = state.status === 'offline';
@@ -79,18 +87,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onlineManager.subscribe((isOnline) => {
       if (!isOnline) return;
       void resolveStoredSession().then((next) => {
-        if (active) setState(next);
+        if (active) applyRestoredSession(next);
       });
     });
     return () => {
       active = false;
       unsubscribe();
     };
-  }, [offline]);
+  }, [offline, applyRestoredSession]);
 
   const retryRestore = useCallback(async () => {
-    setState(await resolveStoredSession());
-  }, []);
+    applyRestoredSession(await resolveStoredSession());
+  }, [applyRestoredSession]);
 
   const value: AuthContextValue = {
     state,
