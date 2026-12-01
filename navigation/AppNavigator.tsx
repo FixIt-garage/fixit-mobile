@@ -10,6 +10,8 @@ import SignUpScreen from '../screens/SignUpScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
 import WhoAreYouScreen from '../screens/WhoAreYouScreen';
 import RequestDetailsPlaceholderScreen from '../screens/RequestDetailsPlaceholderScreen';
+import VolunteerRequestDetailsPlaceholderScreen from '../screens/VolunteerRequestDetailsPlaceholderScreen';
+import VolunteerRequestsScreen from '../screens/VolunteerRequestsScreen';
 import {
   ChatsTabScreen,
   HomeTabScreen,
@@ -36,6 +38,8 @@ export type MainStackParamList = {
   SearchResults: { city: string; categoryId: number; description: string };
   MasterProfileSetup: undefined;
   RequestDetails: { issueId: number; title: string };
+  VolunteerRequests: undefined;
+  VolunteerRequestDetails: { requestId: number; title: string };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -97,6 +101,14 @@ function SignedInStack() {
       <MainStack.Screen
         name="RequestDetails"
         component={RequestDetailsPlaceholderScreen}
+      />
+      <MainStack.Screen
+        name="VolunteerRequests"
+        component={VolunteerRequestsScreen}
+      />
+      <MainStack.Screen
+        name="VolunteerRequestDetails"
+        component={VolunteerRequestDetailsPlaceholderScreen}
       />
     </MainStack.Navigator>
   );

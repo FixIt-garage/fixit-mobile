@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { apiGet } from '../../api/client';
 import { withMock } from './mock';
 
@@ -113,5 +113,22 @@ export function useNearbyVolunteerRequests(
     queryKey: ['volunteer-requests', 'nearby', userId, city],
     queryFn: () => fetchVolunteerRequests(city, NEARBY_VOLUNTEER_LIMIT),
     enabled: enabled && userId !== undefined && Boolean(city),
+  });
+}
+
+export const VOLUNTEER_REQUESTS_PAGE_SIZE = 20;
+
+export function useVolunteerRequests(city: string | null, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: ['volunteer-requests', 'list', city],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      fetchVolunteerRequests(city, VOLUNTEER_REQUESTS_PAGE_SIZE, pageParam),
+    getNextPageParam: (lastPage, _pages, lastPageParam) => {
+      // Заявки без дати відфільтровуються, тому довжину сторінки не рахуємо: йдемо за total з сервера.
+      const next = lastPageParam + VOLUNTEER_REQUESTS_PAGE_SIZE;
+      return next < lastPage.total ? next : undefined;
+    },
+    enabled,
   });
 }

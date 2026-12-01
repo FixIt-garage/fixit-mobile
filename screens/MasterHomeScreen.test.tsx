@@ -129,4 +129,32 @@ describe('MasterHomeView', () => {
 
     expect(onFillCity).toHaveBeenCalled();
   });
+
+  it('opens all volunteer requests from the "Усі" button', async () => {
+    const onOpenVolunteerRequests = jest.fn();
+    await renderView({ onOpenVolunteerRequests });
+
+    await fireEvent.press(screen.getByText('Усі'));
+
+    expect(onOpenVolunteerRequests).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens a volunteer request from its card', async () => {
+    const onOpenVolunteerRequest = jest.fn();
+    await renderView({ onOpenVolunteerRequest });
+
+    await fireEvent.press(screen.getByText('Полагодити обігрівачі в притулку'));
+
+    expect(onOpenVolunteerRequest).toHaveBeenCalledWith(MOCK_VOLUNTEER_REQUESTS[0]);
+  });
+
+  it('hides the "Усі" button when the city is missing', async () => {
+    await renderView({
+      volunteerNeedsCity: true,
+      volunteerRequests: [],
+      onOpenVolunteerRequests: jest.fn(),
+    });
+
+    expect(screen.queryByText('Усі')).toBeNull();
+  });
 });
