@@ -16,6 +16,7 @@ const meta = {
     },
     onBack: action('back'),
     onCall: action('call'),
+    onCreateRequest: action('create request'),
   },
   decorators: [
     (Story) => (
@@ -35,6 +36,7 @@ export const Default: Story = {};
 export const Closed: Story = {
   args: {
     onCall: action('call'),
+    onCreateRequest: action('create request'),
     center: {
       ...MOCK_SERVICE_CENTER,
       address: 'вул. Городоцька, 15',

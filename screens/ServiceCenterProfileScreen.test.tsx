@@ -89,7 +89,7 @@ describe('ServiceCenterProfileScreen', () => {
     expect(screen.getByRole('link', {
       name: 'Відкрити адресу в Google Maps',
     })).toBeTruthy();
-    expect(screen.queryByText('Надіслати заявку')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Надіслати заявку' })).toBeTruthy();
     expect(screen.queryByText(/СЕРВІСНИЙ ЦЕНТР · ID/)).toBeNull();
     expect(screen.getByText('ВІДГУКИ')).toBeTruthy();
     expect(screen.getByText('Олена Коваль')).toBeTruthy();
@@ -100,6 +100,22 @@ describe('ServiceCenterProfileScreen', () => {
     expect(mockReviewsCompanyId).not.toBe(MOCK_SERVICE_CENTER.publicId);
   });
 
+
+  it('navigates to the request form with the service center and draft description', async () => {
+    await renderScreen();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Надіслати заявку' }),
+    );
+
+    expect(navigation.navigate).toHaveBeenCalledWith(
+      'CreateServiceCenterRequest',
+      {
+        serviceCenterId: 1182,
+        description: 'Ремонт смартфона',
+      },
+    );
+  });
 
   it('renders the closed status', async () => {
     mockCenterQuery = {
@@ -180,6 +196,7 @@ describe('ServiceCenterProfileView', () => {
         center={MOCK_SERVICE_CENTER}
         onBack={jest.fn()}
         onCall={onCall}
+        onCreateRequest={jest.fn()}
       />,
     );
 
@@ -196,6 +213,7 @@ describe('ServiceCenterProfileView', () => {
         center={MOCK_SERVICE_CENTER}
         onBack={jest.fn()}
         onCall={jest.fn()}
+        onCreateRequest={jest.fn()}
       />,
     );
 
@@ -236,6 +254,7 @@ describe('ServiceCenterProfileView', () => {
         center={center}
         onBack={jest.fn()}
         onCall={jest.fn()}
+        onCreateRequest={jest.fn()}
       />,
     );
 
@@ -261,6 +280,7 @@ describe('ServiceCenterProfileView', () => {
         center={center}
         onBack={jest.fn()}
         onCall={jest.fn()}
+        onCreateRequest={jest.fn()}
       />,
     );
 
@@ -285,6 +305,7 @@ describe('ServiceCenterProfileView', () => {
         center={center}
         onBack={jest.fn()}
         onCall={jest.fn()}
+        onCreateRequest={jest.fn()}
       />,
     );
 
