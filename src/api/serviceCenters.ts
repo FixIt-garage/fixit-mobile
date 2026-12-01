@@ -196,6 +196,23 @@ export const MOCK_SERVICE_CENTER: ServiceCenter = {
   ],
 };
 
+export const MOCK_SERVICE_CENTERS: ServiceCenter[] = [
+  MOCK_SERVICE_CENTER,
+  {
+    ...MOCK_SERVICE_CENTER,
+    id: 19,
+    publicId: 1204,
+    name: 'Майстерня Плюс',
+    address: 'вул. Наукова, 7',
+    phone: '+380671234568',
+    location: { latitude: 49.815, longitude: 24.023 },
+    rating: 4.3,
+    reviewsCount: 21,
+    isOpen: false,
+    workingStatus: 'Зачинено',
+  },
+];
+
 export const MOCK_SERVICE_CENTER_REVIEWS: ServiceCenterReviewList = {
   items: [
     {
@@ -221,7 +238,17 @@ export function fetchServiceCenter(
       toServiceCenter(
         await apiGet<ServiceCenterResponse>(`/service-centers/${publicId}`),
       ),
-    () => MOCK_SERVICE_CENTER,
+    () => {
+      const center = MOCK_SERVICE_CENTERS.find(
+        (item) => item.publicId === publicId,
+      );
+
+      if (!center) {
+        throw new Error(`Service center ${publicId} not found in demo data`);
+      }
+
+      return center;
+    },
   );
 }
 

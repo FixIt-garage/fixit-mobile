@@ -559,6 +559,7 @@ const styles = StyleSheet.create({
   },
   callButtonContainer: {
     paddingTop: 12,
+    gap: 12,
   },
   callButton: {
     width: '100%',

@@ -1,10 +1,12 @@
 import {
   buildSearchQuery,
   getNextSearchOffset,
+  MOCK_SERVICE_CENTER_RESULTS,
   SEARCH_PAGE_SIZE,
   toMasterSearchItem,
   toServiceCenterSearchItem,
 } from './search';
+import { MOCK_SERVICE_CENTERS } from './serviceCenters';
 
 describe('search pagination', () => {
   it('requests the second page with offset 20', () => {
@@ -111,5 +113,35 @@ describe('search response mapping', () => {
       isOpen: false,
       workingStatus: 'Зачинено',
     });
+  });
+});
+
+describe('service center demo search data', () => {
+  it('uses the same data as the service center profiles', () => {
+    expect(MOCK_SERVICE_CENTER_RESULTS.items).toEqual(
+      MOCK_SERVICE_CENTERS.map((center) => ({
+        id: center.id,
+        publicId: center.publicId,
+        name: center.name,
+        address: center.address,
+        city: center.city,
+        rating: center.rating,
+        reviewsCount: center.reviewsCount,
+        isOpen: center.isOpen,
+        workingStatus: center.workingStatus,
+      })),
+    );
+  });
+
+  it('contains distinct profiles for both demo service centers', () => {
+    expect(
+      MOCK_SERVICE_CENTER_RESULTS.items.map(({ publicId, name }) => ({
+        publicId,
+        name,
+      })),
+    ).toEqual([
+      { publicId: 1182, name: 'ТехноСервіс' },
+      { publicId: 1204, name: 'Майстерня Плюс' },
+    ]);
   });
 });

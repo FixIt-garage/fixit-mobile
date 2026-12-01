@@ -7,6 +7,7 @@ import {
   fetchServiceCenterReviews,
   fetchServiceCenters,
   MOCK_SERVICE_CENTER,
+  MOCK_SERVICE_CENTERS,
   MOCK_SERVICE_CENTER_REVIEWS,
   toServiceCenter,
   useServiceCenter,
@@ -103,6 +104,24 @@ describe('fetchServiceCenter', () => {
     expect(apiGet).toHaveBeenCalledWith('/service-centers/1182');
     expect(result.publicId).toBe(1182);
     expect(result.name).toBe('ТехноСервіс');
+  });
+
+  it.each(MOCK_SERVICE_CENTERS)(
+    'returns the matching demo profile for public ID $publicId',
+    async (center) => {
+      setMockMode(true);
+
+      await expect(fetchServiceCenter(center.publicId)).resolves.toEqual(center);
+      expect(apiGet).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects an unknown public ID in mock mode', async () => {
+    setMockMode(true);
+
+    await expect(fetchServiceCenter(9999)).rejects.toThrow(
+      'Service center 9999 not found in demo data',
+    );
   });
 
   it('returns mock data without calling the API in mock mode', async () => {

@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ApiError } from '../api/client';
 import {
   MOCK_SERVICE_CENTER,
+  MOCK_SERVICE_CENTERS,
   MOCK_SERVICE_CENTER_REVIEWS,
 } from '../src/api/serviceCenters';
 import ServiceCenterProfileScreen, {
@@ -21,10 +22,14 @@ type MockQuery = {
 let mockCenterQuery: MockQuery;
 let mockReviewsQuery: MockQuery;
 let mockReviewsCompanyId: number | undefined;
+let mockRequestedServiceCenterId: number | undefined;
 
 jest.mock('../src/api/serviceCenters', () => ({
   ...jest.requireActual('../src/api/serviceCenters'),
-  useServiceCenter: () => mockCenterQuery,
+  useServiceCenter: (publicId: number) => {
+    mockRequestedServiceCenterId = publicId;
+    return mockCenterQuery;
+  },
   useServiceCenterReviews: (companyId: number) => {
     mockReviewsCompanyId = companyId;
     return mockReviewsQuery;
@@ -47,9 +52,15 @@ const route = {
   },
 } as Props['route'];
 
-async function renderScreen() {
+async function renderScreen(serviceCenterId = 1182) {
   await render(
-    <ServiceCenterProfileScreen navigation={navigation} route={route} />,
+    <ServiceCenterProfileScreen
+      navigation={navigation}
+      route={{
+        ...route,
+        params: { ...route.params, serviceCenterId },
+      }}
+    />,
   );
 }
 
@@ -58,6 +69,7 @@ describe('ServiceCenterProfileScreen', () => {
     jest.clearAllMocks();
 
     mockReviewsCompanyId = undefined;
+    mockRequestedServiceCenterId = undefined;
     mockReviewsQuery = {
       data: MOCK_SERVICE_CENTER_REVIEWS,
       isPending: false,
@@ -100,6 +112,19 @@ describe('ServiceCenterProfileScreen', () => {
     expect(mockReviewsCompanyId).not.toBe(MOCK_SERVICE_CENTER.publicId);
   });
 
+
+  it('renders the profile matching the requested public ID', async () => {
+    mockCenterQuery = {
+      ...mockCenterQuery,
+      data: MOCK_SERVICE_CENTERS[1],
+    };
+
+    await renderScreen(1204);
+
+    expect(mockRequestedServiceCenterId).toBe(1204);
+    expect(screen.getByRole('header', { name: 'Майстерня Плюс' })).toBeTruthy();
+    expect(screen.queryByRole('header', { name: 'ТехноСервіс' })).toBeNull();
+  });
 
   it('navigates to the request form with the service center and draft description', async () => {
     await renderScreen();

@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { apiGet } from '../../api/client';
 import { withMock } from './mock';
+import { MOCK_SERVICE_CENTERS } from './serviceCenters';
 
 export const SEARCH_PAGE_SIZE = 20;
 
@@ -170,31 +171,18 @@ export const MOCK_MASTER_RESULTS: SearchPage<MasterSearchItem> = {
 };
 
 export const MOCK_SERVICE_CENTER_RESULTS: SearchPage<ServiceCenterSearchItem> = {
-  items: [
-    {
-      id: 3,
-      publicId: 1182,
-      name: 'ТехноСервіс',
-      address: 'вул. Городоцька, 45',
-      city: 'Львів',
-      rating: 4.7,
-      reviewsCount: 58,
-      isOpen: true,
-      workingStatus: 'Відчинено до 19:00',
-    },
-    {
-      id: 5,
-      publicId: 1204,
-      name: 'Майстерня Плюс',
-      address: 'вул. Наукова, 7',
-      city: 'Львів',
-      rating: 4.3,
-      reviewsCount: 21,
-      isOpen: false,
-      workingStatus: 'Зачинено',
-    },
-  ],
-  total: 2,
+  items: MOCK_SERVICE_CENTERS.map((center) => ({
+    id: center.id,
+    publicId: center.publicId,
+    name: center.name,
+    address: center.address,
+    city: center.city,
+    rating: center.rating,
+    reviewsCount: center.reviewsCount,
+    isOpen: center.isOpen,
+    workingStatus: center.workingStatus,
+  })),
+  total: MOCK_SERVICE_CENTERS.length,
 };
 
 export function fetchMasterSearch(
