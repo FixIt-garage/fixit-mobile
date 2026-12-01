@@ -172,6 +172,8 @@ describe('AuthProvider', () => {
       mockedApi.fetchCurrentUser
         .mockRejectedValueOnce(new TypeError('Network request failed'))
         .mockResolvedValue(master);
+      // Мережа «зникла», тож автоматичної спроби немає — лише кнопка
+      onlineManager.setOnline(false);
 
       await renderProbe();
       await screen.findByText('offline');
@@ -179,6 +181,47 @@ describe('AuthProvider', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'retry' }));
 
       expect(await screen.findByText('signedIn:master')).toBeTruthy();
+    });
+
+    it('restores without a tap when the network came back while the first request was still running', async () => {
+      let failFirstRequest: (error: unknown) => void = () => undefined;
+      mockedSession.hasStoredAccessToken.mockResolvedValue(true);
+      mockedApi.fetchCurrentUser
+        .mockImplementationOnce(
+          () =>
+            new Promise((_resolve, reject) => {
+              failFirstRequest = reject;
+            }),
+        )
+        .mockResolvedValue(master);
+      onlineManager.setOnline(false);
+
+      await renderProbe();
+      // 1. Перший запит ще йде, а мережа вже повернулась (підписки на мережу ще немає)
+      await act(async () => onlineManager.setOnline(true));
+      // 2. Перший запит нарешті падає з мережевою помилкою
+      await act(async () => failFirstRequest(new TypeError('Network request failed')));
+
+      // 3. Застосунок сам бачить, що мережа є, і відновлює вхід — без кнопки
+      expect(await screen.findByText('signedIn:master')).toBeTruthy();
+      expect(mockedApi.fetchCurrentUser).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not loop when the server keeps answering 503 while online', async () => {
+      mockedSession.hasStoredAccessToken.mockResolvedValue(true);
+      mockedApi.fetchCurrentUser.mockRejectedValue(
+        Object.assign(new Error('API request failed: 503'), { status: 503 }),
+      );
+
+      await renderProbe();
+      await screen.findByText('offline');
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+
+      // Початковий запит + одна автоматична спроба, далі — чекаємо мережу або кнопку
+      expect(mockedApi.fetchCurrentUser).toHaveBeenCalledTimes(2);
+      expect(screen.getByText('offline')).toBeTruthy();
     });
   });
 });

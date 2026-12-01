@@ -84,12 +84,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!offline) return;
     let active = true;
-    const unsubscribe = onlineManager.subscribe((isOnline) => {
-      if (!isOnline) return;
+    const retry = () => {
       void resolveStoredSession().then((next) => {
         if (active) applyRestoredSession(next);
       });
+    };
+    const unsubscribe = onlineManager.subscribe((isOnline) => {
+      if (isOnline) retry();
     });
+    // Мережа могла повернутися ще до підписки (поки йшов перший запит): onlineManager не повторює
+    // минулу подію, тож перевіряємо поточний стан одразу. Одна спроба на вхід у стан offline —
+    // якщо сервер знову відповів 503, нового циклу немає: чекаємо наступної події мережі або кнопки.
+    if (onlineManager.isOnline()) retry();
     return () => {
       active = false;
       unsubscribe();
