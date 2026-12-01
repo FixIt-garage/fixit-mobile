@@ -34,12 +34,16 @@ type Props = ComponentProps<typeof ServiceCenterProfileScreen>;
 
 const navigation = {
   goBack: jest.fn(),
+  navigate: jest.fn(),
 } as unknown as Props['navigation'];
 
 const route = {
   key: 'ServiceCenterProfile',
   name: 'ServiceCenterProfile',
-  params: { serviceCenterId: 1182 },
+  params: {
+    serviceCenterId: 1182,
+    draftDescription: 'Ремонт смартфона',
+  },
 } as Props['route'];
 
 async function renderScreen() {
@@ -80,7 +84,7 @@ describe('ServiceCenterProfileScreen', () => {
     expect(screen.getByText('Побутова техніка')).toBeTruthy();
     expect(screen.getByText('Телевізори')).toBeTruthy();
 
-    expect(screen.queryByText('Надіслати заявку')).toBeNull();
+    expect(screen.getByText('Надіслати заявку')).toBeTruthy();
     expect(screen.getByText('Подзвонити')).toBeTruthy();
     expect(screen.getByText('ВІДГУКИ')).toBeTruthy();
     expect(screen.getByText('Олена Коваль')).toBeTruthy();
@@ -89,6 +93,22 @@ describe('ServiceCenterProfileScreen', () => {
     ).toBeTruthy();
     expect(mockReviewsCompanyId).toBe(MOCK_SERVICE_CENTER.id);
     expect(mockReviewsCompanyId).not.toBe(MOCK_SERVICE_CENTER.publicId);
+  });
+
+  it('navigates to the request form with the service center and draft description', async () => {
+    await renderScreen();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Надіслати заявку' }),
+    );
+
+    expect(navigation.navigate).toHaveBeenCalledWith(
+      'CreateServiceCenterRequest',
+      {
+        serviceCenterId: 1182,
+        description: 'Ремонт смартфона',
+      },
+    );
   });
 
   it('renders the closed status', async () => {
@@ -169,6 +189,7 @@ describe('ServiceCenterProfileView', () => {
       <ServiceCenterProfileView
         center={MOCK_SERVICE_CENTER}
         onBack={jest.fn()}
+        onCreateRequest={jest.fn()}
         onCall={onCall}
       />,
     );
@@ -196,6 +217,7 @@ describe('ServiceCenterProfileView', () => {
       <ServiceCenterProfileView
         center={center}
         onBack={jest.fn()}
+        onCreateRequest={jest.fn()}
         onCall={jest.fn()}
       />,
     );
@@ -221,6 +243,7 @@ describe('ServiceCenterProfileView', () => {
       <ServiceCenterProfileView
         center={center}
         onBack={jest.fn()}
+        onCreateRequest={jest.fn()}
         onCall={jest.fn()}
       />,
     );
@@ -245,6 +268,7 @@ describe('ServiceCenterProfileView', () => {
       <ServiceCenterProfileView
         center={center}
         onBack={jest.fn()}
+        onCreateRequest={jest.fn()}
         onCall={jest.fn()}
       />,
     );

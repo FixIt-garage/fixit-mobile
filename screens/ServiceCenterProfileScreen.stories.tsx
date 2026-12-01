@@ -16,6 +16,7 @@ const meta = {
     },
     onBack: action('back'),
     onCall: action('call'),
+    onCreateRequest: action('create request'),
   },
   decorators: [
     (Story) => (

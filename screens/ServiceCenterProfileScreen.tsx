@@ -31,6 +31,7 @@ type ServiceCenterProfileViewProps = {
   center: ServiceCenter;
   onBack: () => void;
   onCall: () => void;
+  onCreateRequest: () => void;
   reviews?: ServiceCenterReview[];
 };
 
@@ -252,6 +253,7 @@ export function ServiceCenterProfileView({
   center,
   onBack,
   onCall,
+  onCreateRequest,
   reviews = [],
 }: ServiceCenterProfileViewProps) {
   const theme = useTheme();
@@ -387,10 +389,16 @@ export function ServiceCenterProfileView({
         </ScrollView>
 
         <View style={styles.callButtonContainer}>
+          <Button
+            label="Надіслати заявку"
+            gradient="client"
+            onPress={onCreateRequest}
+            style={styles.callButton}
+          />
           {center.phone ? (
             <Button
               label="Подзвонити"
-              gradient="client"
+              variant="secondary"
               onPress={onCall}
               style={styles.callButton}
             />
@@ -406,7 +414,7 @@ export default function ServiceCenterProfileScreen({
   route,
 }: Props) {
   const theme = useTheme();
-  const { serviceCenterId } = route.params;
+  const { serviceCenterId, draftDescription } = route.params;
   const centerQuery = useServiceCenter(serviceCenterId);
   const reviewsQuery = useServiceCenterReviews(centerQuery.data?.id ?? 0);
 
@@ -463,6 +471,12 @@ export default function ServiceCenterProfileScreen({
       center={centerQuery.data}
       reviews={reviewsQuery.data?.items}
       onBack={goBack}
+      onCreateRequest={() =>
+        navigation.navigate('CreateServiceCenterRequest', {
+          serviceCenterId,
+          description: draftDescription,
+        })
+      }
       onCall={() => {
         const phone = centerQuery.data.phone;
         if (phone) {
