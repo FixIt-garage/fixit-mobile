@@ -126,6 +126,8 @@ export type MasterHomeViewProps = {
   onRetryVolunteer: () => void;
   volunteerNeedsCity?: boolean;
   onFillCity?: () => void;
+  onOpenVolunteerRequests?: () => void;
+  onOpenVolunteerRequest?: (request: VolunteerRequest) => void;
 };
 
 export function MasterHomeView({
@@ -144,6 +146,8 @@ export function MasterHomeView({
   onRetryVolunteer,
   volunteerNeedsCity = false,
   onFillCity,
+  onOpenVolunteerRequests,
+  onOpenVolunteerRequest,
 }: MasterHomeViewProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -244,6 +248,7 @@ export function MasterHomeView({
         place={request.place}
         joined={request.joined}
         needed={request.needed}
+        onPress={onOpenVolunteerRequest ? () => onOpenVolunteerRequest(request) : undefined}
       />
     ));
   };
@@ -276,9 +281,16 @@ export function MasterHomeView({
 
             {showVolunteer ? (
               <>
-                <Text variant="h3" style={{ marginTop: theme.spacing.sm }}>
-                  Волонтерські запити поруч
-                </Text>
+                <View style={[styles.volunteerHeader, { marginTop: theme.spacing.sm }]}>
+                  <Text variant="h3">Волонтерські запити поруч</Text>
+                  {onOpenVolunteerRequests && !volunteerNeedsCity ? (
+                    <Pressable accessibilityRole="button" onPress={onOpenVolunteerRequests} hitSlop={8}>
+                      <Text variant="bodyBold" style={{ color: theme.colors.role.master }}>
+                        Усі
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
                 {renderVolunteer()}
               </>
             ) : null}
@@ -322,6 +334,13 @@ export default function MasterHomeScreen() {
       onRetryVolunteer={() => void volunteerQuery.refetch()}
       volunteerNeedsCity={showVolunteer && !city}
       onFillCity={() => navigation.navigate('MasterProfileSetup')}
+      onOpenVolunteerRequests={() => navigation.navigate('VolunteerRequests')}
+      onOpenVolunteerRequest={(request) =>
+        navigation.navigate('VolunteerRequestDetails', {
+          requestId: request.id,
+          title: request.title,
+        })
+      }
     />
   );
 }
@@ -332,6 +351,11 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flexGrow: 1,
+  },
+  volunteerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   sheet: {
     flex: 1,

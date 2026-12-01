@@ -117,6 +117,7 @@ export default function VolunteerRequestsScreen() {
       </View>
 
       <FlatList
+        testID="volunteer-requests-list"
         data={items}
         keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => (
@@ -136,7 +137,7 @@ export default function VolunteerRequestsScreen() {
           />
         )}
         ListHeaderComponent={
-          query.isSuccess ? (
+          query.data !== undefined ? (
             <View
               style={[
                 styles.note,
@@ -152,7 +153,18 @@ export default function VolunteerRequestsScreen() {
         }
         ListEmptyComponent={renderEmpty}
         ListFooterComponent={
-          query.isFetchingNextPage ? (
+          query.isFetchNextPageError ? (
+            <View style={styles.footerError}>
+              <Text variant="bodySmall" color="secondary" style={styles.center}>
+                Не вдалося завантажити наступні запити.
+              </Text>
+              <Button
+                label="Спробувати ще раз"
+                variant="secondary"
+                onPress={() => void query.fetchNextPage()}
+              />
+            </View>
+          ) : query.isFetchingNextPage ? (
             <ActivityIndicator
               color={theme.colors.text.brand}
               style={styles.loader}
@@ -163,7 +175,11 @@ export default function VolunteerRequestsScreen() {
           <View style={{ height: theme.spacing.md }} />
         )}
         onEndReached={() => {
-          if (query.hasNextPage && !query.isFetchingNextPage) {
+          if (
+            query.hasNextPage &&
+            !query.isFetchingNextPage &&
+            !query.isFetchNextPageError
+          ) {
             void query.fetchNextPage();
           }
         }}
@@ -202,4 +218,5 @@ const styles = StyleSheet.create({
   message: { alignItems: 'center', gap: 16, paddingTop: 48 },
   center: { textAlign: 'center' },
   loader: { marginTop: 48 },
+  footerError: { alignItems: 'center', gap: 12, paddingTop: 16 },
 });

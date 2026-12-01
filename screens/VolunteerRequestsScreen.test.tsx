@@ -207,4 +207,55 @@ describe('VolunteerRequestsScreen', () => {
       await screen.findByText('Полагодити обігрівачі в притулку'),
     ).toBeTruthy();
   });
+
+  it('keeps loaded cards and retries a failed next page', async () => {
+    const page = (offset: number, items: ReturnType<typeof item>[]) => ({
+      items,
+      total: 25,
+      limit: 20,
+      offset,
+    });
+    const first = page(0, [
+      item(1, 'Перший запит', 'БФ «Тепла хата»', 1, 5),
+      item(2, 'Другий запит', 'ГО «Добрі руки»', 2, 4),
+    ]);
+    const second = page(20, [item(3, 'Третій запит', 'БФ «Тепла хата»', 3, 6)]);
+    let failNextPage = true;
+
+    mockedApiGet.mockImplementation((async (path: string) => {
+      if (path.includes('offset=20')) {
+        if (failNextPage) {
+          failNextPage = false;
+          throw new Error('Network error');
+        }
+        return second;
+      }
+      return first;
+    }) as never);
+
+    await render(<VolunteerRequestsScreen />, { wrapper: Wrapper });
+
+    expect(await screen.findByText('Перший запит')).toBeTruthy();
+
+    fireEvent(screen.getByTestId('volunteer-requests-list'), 'endReached');
+
+    expect(
+      await screen.findByText('Не вдалося завантажити наступні запити.'),
+    ).toBeTruthy();
+    expect(screen.getByText('Перший запит')).toBeTruthy();
+    expect(screen.getByText('Другий запит')).toBeTruthy();
+
+    fireEvent.press(screen.getByText('Спробувати ще раз'));
+
+    expect(await screen.findByText('Третій запит')).toBeTruthy();
+    expect(screen.getByText('Перший запит')).toBeTruthy();
+    expect(
+      screen.queryByText('Не вдалося завантажити наступні запити.'),
+    ).toBeNull();
+    expect(
+      mockedApiGet.mock.calls.filter(([path]) =>
+        String(path).includes('offset=20'),
+      ),
+    ).toHaveLength(2);
+  });
 });
