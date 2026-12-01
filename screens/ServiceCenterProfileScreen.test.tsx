@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { Linking } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ApiError } from '../api/client';
 import {
@@ -76,7 +77,7 @@ describe('ServiceCenterProfileScreen', () => {
     await renderScreen();
 
     expect(screen.getByRole('header', { name: 'ТехноСервіс' })).toBeTruthy();
-    expect(screen.getByText('СЕРВІСНИЙ ЦЕНТР · ID 1182')).toBeTruthy();
+    expect(screen.getByText('СЕРВІСНИЙ ЦЕНТР')).toBeTruthy();
     expect(screen.getByText('Відчинено до 19:00')).toBeTruthy();
 
     expect(screen.getByText('Смартфони')).toBeTruthy();
@@ -84,8 +85,12 @@ describe('ServiceCenterProfileScreen', () => {
     expect(screen.getByText('Побутова техніка')).toBeTruthy();
     expect(screen.getByText('Телевізори')).toBeTruthy();
 
-    expect(screen.getByText('Надіслати заявку')).toBeTruthy();
     expect(screen.getByText('Подзвонити')).toBeTruthy();
+    expect(screen.getByRole('link', {
+      name: 'Відкрити адресу в Google Maps',
+    })).toBeTruthy();
+    expect(screen.queryByText('Надіслати заявку')).toBeNull();
+    expect(screen.queryByText(/СЕРВІСНИЙ ЦЕНТР · ID/)).toBeNull();
     expect(screen.getByText('ВІДГУКИ')).toBeTruthy();
     expect(screen.getByText('Олена Коваль')).toBeTruthy();
     expect(
@@ -95,21 +100,6 @@ describe('ServiceCenterProfileScreen', () => {
     expect(mockReviewsCompanyId).not.toBe(MOCK_SERVICE_CENTER.publicId);
   });
 
-  it('navigates to the request form with the service center and draft description', async () => {
-    await renderScreen();
-
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Надіслати заявку' }),
-    );
-
-    expect(navigation.navigate).toHaveBeenCalledWith(
-      'CreateServiceCenterRequest',
-      {
-        serviceCenterId: 1182,
-        description: 'Ремонт смартфона',
-      },
-    );
-  });
 
   it('renders the closed status', async () => {
     mockCenterQuery = {
@@ -189,7 +179,6 @@ describe('ServiceCenterProfileView', () => {
       <ServiceCenterProfileView
         center={MOCK_SERVICE_CENTER}
         onBack={jest.fn()}
-        onCreateRequest={jest.fn()}
         onCall={onCall}
       />,
     );
@@ -197,6 +186,35 @@ describe('ServiceCenterProfileView', () => {
     await fireEvent.press(screen.getByText('Подзвонити'));
 
     expect(onCall).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the service center address in Google Maps', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+
+    await render(
+      <ServiceCenterProfileView
+        center={MOCK_SERVICE_CENTER}
+        onBack={jest.fn()}
+        onCall={jest.fn()}
+      />,
+    );
+
+    await fireEvent.press(
+      screen.getByRole('link', {
+        name: 'Відкрити адресу в Google Maps',
+      }),
+    );
+
+    const address = [
+      MOCK_SERVICE_CENTER.city,
+      MOCK_SERVICE_CENTER.address,
+    ].filter(Boolean).join(', ');
+
+    expect(openURL).toHaveBeenCalledWith(
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`,
+    );
+
+    openURL.mockRestore();
   });
 
   it('displays Sunday opening hours', async () => {
@@ -217,7 +235,6 @@ describe('ServiceCenterProfileView', () => {
       <ServiceCenterProfileView
         center={center}
         onBack={jest.fn()}
-        onCreateRequest={jest.fn()}
         onCall={jest.fn()}
       />,
     );
@@ -243,7 +260,6 @@ describe('ServiceCenterProfileView', () => {
       <ServiceCenterProfileView
         center={center}
         onBack={jest.fn()}
-        onCreateRequest={jest.fn()}
         onCall={jest.fn()}
       />,
     );
@@ -268,7 +284,6 @@ describe('ServiceCenterProfileView', () => {
       <ServiceCenterProfileView
         center={center}
         onBack={jest.fn()}
-        onCreateRequest={jest.fn()}
         onCall={jest.fn()}
       />,
     );

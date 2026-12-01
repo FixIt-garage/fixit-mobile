@@ -6,7 +6,6 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
 import { StatusBar } from 'expo-status-bar';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { MainStackParamList } from '../navigation/AppNavigator';
@@ -31,60 +30,8 @@ type ServiceCenterProfileViewProps = {
   center: ServiceCenter;
   onBack: () => void;
   onCall: () => void;
-  onCreateRequest: () => void;
   reviews?: ServiceCenterReview[];
 };
-
-const MAP_HEIGHT = 330;
-const SHEET_TOP = 294; // аркуш перекриває карту на 36 px
-
-const MAP_STYLE = [
-  {
-    featureType: 'all',
-    elementType: 'geometry',
-    stylers: [{ color: themeColors.bg.subtle }],
-  },
-  {
-    featureType: 'road',
-    elementType: 'geometry',
-    stylers: [{ color: themeColors.bg.surface }],
-  },
-  {
-    featureType: 'road',
-    elementType: 'geometry.stroke',
-    stylers: [{ color: themeColors.border.default }],
-  },
-  {
-    featureType: 'road',
-    elementType: 'labels',
-    stylers: [{ visibility: 'off' }],
-  },
-  {
-    featureType: 'poi',
-    elementType: 'all',
-    stylers: [{ visibility: 'off' }],
-  },
-  {
-    featureType: 'transit',
-    elementType: 'all',
-    stylers: [{ visibility: 'off' }],
-  },
-  {
-    featureType: 'landscape',
-    elementType: 'geometry',
-    stylers: [{ color: themeColors.bg.subtle }],
-  },
-  {
-    featureType: 'park',
-    elementType: 'geometry',
-    stylers: [{ color: themeColors.bg.successSoft }],
-  },
-  {
-    featureType: 'water',
-    elementType: 'geometry',
-    stylers: [{ color: themeColors.bg.subtle }],
-  },
-];
 
 function formatTime(time: string) {
   return time.replace(/^0/, '');
@@ -136,102 +83,11 @@ function formatOpeningHours(openingHours: OpeningHours | null): string | null {
     .join(' · ');
 }
 
-function ServiceCenterMap({
-  center,
-  onBack,
-}: {
-  center: ServiceCenter;
-  onBack: () => void;
-}) {
-  const theme = useTheme();
-  const location = center.location;
-
-  return (
-    <View style={styles.mapContainer} testID="service-center-map">
-      {location ? (
-        <MapView
-          style={StyleSheet.absoluteFill}
-          initialRegion={{
-            latitude: location.latitude,
-            longitude: location.longitude,
-            latitudeDelta: 0.012,
-            longitudeDelta: 0.012,
-          }}
-          customMapStyle={MAP_STYLE}
-          mapType="standard"
-          toolbarEnabled={false}
-          showsCompass={false}
-          showsScale={false}
-          rotateEnabled={false}
-          pitchEnabled={false}
-          scrollEnabled={false}
-          zoomEnabled={false}
-          testID="service-center-real-map"
-        >
-          <Marker
-            coordinate={{
-              latitude: location.latitude,
-              longitude: location.longitude,
-            }}
-            anchor={{ x: 0.5, y: 1 }}
-            tracksViewChanges
-            testID="service-center-marker"
-          >
-            <View
-              style={[styles.mapLabel, { transform: [{ translateY: -30 }] }]}
-            >
-              <View style={styles.mapMarkerIcon}>
-                <Icon
-                  name="store"
-                  size={16}
-                  color="text/onBrand"
-                  strokeWidth={2}
-                />
-              </View>
-              <Text style={styles.mapLabelText} numberOfLines={1}>
-                {center.name}
-              </Text>
-            </View>
-          </Marker>
-        </MapView>
-      ) : (
-        <View style={styles.mapUnavailable}>
-          <Text variant="bodySmall" color="secondary">
-            Місцезнаходження центру не вказано
-          </Text>
-        </View>
-      )}
-
-      <View style={styles.statusTime} pointerEvents="none">
-        <Text style={styles.statusTimeText}>9:41</Text>
-      </View>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Назад"
-        onPress={onBack}
-        style={({ pressed }) => [
-          styles.backButton,
-          { borderColor: theme.colors.border.default },
-          pressed && styles.backButtonPressed,
-        ]}
-      >
-        <Icon
-          name="chevron-left"
-          size={20}
-          color="text/primary"
-          strokeWidth={1.75}
-        />
-      </Pressable>
-    </View>
-  );
-}
-
 function ProfileInfoRow({
   icon,
   text,
 }: {
-  icon: 'map-pin' | 'clock' | 'phone';
+  icon: 'clock' | 'phone';
   text: string;
 }) {
   return (
@@ -239,7 +95,7 @@ function ProfileInfoRow({
       <Icon
         name={icon}
         size={20}
-        color={icon === 'map-pin' ? 'text/primary' : 'text/secondary'}
+        color="text/secondary"
         strokeWidth={1.75}
       />
       <Text variant="body" color="primary" style={styles.profileInfoText}>
@@ -253,41 +109,56 @@ export function ServiceCenterProfileView({
   center,
   onBack,
   onCall,
-  onCreateRequest,
   reviews = [],
 }: ServiceCenterProfileViewProps) {
   const theme = useTheme();
 
   const openingHoursText = formatOpeningHours(center.openingHours);
   const addressText = [center.city, center.address].filter(Boolean).join(', ');
-
-  const infoRows = [
-    ...(addressText ? [{ icon: 'map-pin' as const, text: addressText }] : []),
-    ...(openingHoursText
-      ? [{ icon: 'clock' as const, text: openingHoursText }]
-      : []),
-    ...(center.phone ? [{ icon: 'phone' as const, text: center.phone }] : []),
-  ];
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressText)}`;
 
   return (
     <View style={styles.screen}>
       <StatusBar hidden />
 
-      <ServiceCenterMap center={center} onBack={onBack} />
+      <View style={styles.header}>
+        <View style={styles.statusTime} pointerEvents="none">
+          <Text style={styles.statusTimeText}>9:41</Text>
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Назад"
+          onPress={onBack}
+          style={({ pressed }) => [
+            styles.backButton,
+            { borderColor: theme.colors.border.default },
+            pressed && styles.backButtonPressed,
+          ]}
+        >
+          <Icon
+            name="chevron-left"
+            size={20}
+            color="text/primary"
+            strokeWidth={1.75}
+          />
+        </Pressable>
+      </View>
 
       <View
-        style={[styles.sheet, { backgroundColor: theme.colors.bg.surface }]}
+        style={[
+          styles.content,
+          { backgroundColor: theme.colors.bg.surface },
+        ]}
       >
-        <View style={styles.handle} />
-
         <ScrollView
-          style={styles.sheetScroll}
-          contentContainerStyle={styles.sheetContent}
+          style={styles.contentScroll}
+          contentContainerStyle={styles.contentScrollContent}
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.identity}>
             <Text variant="labelMono" color="secondary">
-              {`СЕРВІСНИЙ ЦЕНТР · ID ${String(center.publicId).padStart(4, '0')}`}
+              СЕРВІСНИЙ ЦЕНТР
             </Text>
 
             <Text
@@ -303,7 +174,12 @@ export function ServiceCenterProfileView({
           <View style={styles.ratingRow}>
             <View style={styles.ratingDetails}>
               {center.rating !== null ? (
-                <NutRating mode="display" rating={center.rating} size={44} />
+                <NutRating
+                  mode="display"
+                  rating={center.rating}
+                  size={44}
+                  decimalSeparator="."
+                />
               ) : (
                 <View style={styles.ratingPlaceholder} />
               )}
@@ -340,9 +216,49 @@ export function ServiceCenterProfileView({
           <View style={styles.divider} />
 
           <View style={styles.infoRows}>
-            {infoRows.map((row) => (
-              <ProfileInfoRow key={row.icon} icon={row.icon} text={row.text} />
-            ))}
+            {addressText ? (
+              <View style={styles.addressGroup}>
+                <View style={styles.profileInfoRow}>
+                  <Icon
+                    name="map-pin"
+                    size={20}
+                    color="text/primary"
+                    strokeWidth={1.75}
+                  />
+                  <Text variant="body" color="primary" style={styles.profileInfoText}>
+                    {addressText}
+                  </Text>
+                </View>
+
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel="Відкрити адресу в Google Maps"
+                  onPress={() => void Linking.openURL(mapsUrl)}
+                  style={({ pressed }) => [
+                    styles.mapsLink,
+                    pressed && styles.mapsLinkPressed,
+                  ]}
+                >
+                  <Text variant="bodyBold" color="brand">
+                    Відкрити в Google Maps
+                  </Text>
+                  <Icon
+                    name="chevron-right"
+                    size={16}
+                    color="text/brand"
+                    strokeWidth={2}
+                  />
+                </Pressable>
+              </View>
+            ) : null}
+
+            {openingHoursText ? (
+              <ProfileInfoRow icon="clock" text={openingHoursText} />
+            ) : null}
+
+            {center.phone ? (
+              <ProfileInfoRow icon="phone" text={center.phone} />
+            ) : null}
           </View>
 
           {reviews.length > 0 ? (
@@ -388,22 +304,16 @@ export function ServiceCenterProfileView({
           ) : null}
         </ScrollView>
 
-        <View style={styles.callButtonContainer}>
-          <Button
-            label="Надіслати заявку"
-            gradient="client"
-            onPress={onCreateRequest}
-            style={styles.callButton}
-          />
-          {center.phone ? (
+        {center.phone ? (
+          <View style={styles.callButtonContainer}>
             <Button
               label="Подзвонити"
-              variant="secondary"
+              gradient="client"
               onPress={onCall}
               style={styles.callButton}
             />
-          ) : null}
-        </View>
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -414,7 +324,7 @@ export default function ServiceCenterProfileScreen({
   route,
 }: Props) {
   const theme = useTheme();
-  const { serviceCenterId, draftDescription } = route.params;
+  const { serviceCenterId } = route.params;
   const centerQuery = useServiceCenter(serviceCenterId);
   const reviewsQuery = useServiceCenterReviews(centerQuery.data?.id ?? 0);
 
@@ -471,12 +381,6 @@ export default function ServiceCenterProfileScreen({
       center={centerQuery.data}
       reviews={reviewsQuery.data?.items}
       onBack={goBack}
-      onCreateRequest={() =>
-        navigation.navigate('CreateServiceCenterRequest', {
-          serviceCenterId,
-          description: draftDescription,
-        })
-      }
       onCall={() => {
         const phone = centerQuery.data.phone;
         if (phone) {
@@ -490,7 +394,7 @@ export default function ServiceCenterProfileScreen({
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: themeColors.bg.subtle,
+    backgroundColor: themeColors.bg.screen,
   },
   center: {
     flex: 1,
@@ -500,22 +404,9 @@ const styles = StyleSheet.create({
   centerText: {
     textAlign: 'center',
   },
-
-  /* ---------- Карта (завжди 330 px) ---------- */
-  mapContainer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: MAP_HEIGHT,
-    overflow: 'hidden',
-    backgroundColor: themeColors.bg.subtle,
-  },
-  mapUnavailable: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: themeColors.bg.subtle,
+  header: {
+    height: 96,
+    backgroundColor: themeColors.bg.screen,
   },
   statusTime: {
     position: 'absolute',
@@ -543,65 +434,20 @@ const styles = StyleSheet.create({
   backButtonPressed: {
     opacity: 0.75,
   },
-  mapLabel: {
-    height: 40,
-    maxWidth: 260,
-    paddingTop: 6,
-    paddingRight: 14,
-    paddingBottom: 6,
-    paddingLeft: 6,
-    borderRadius: 999,
-    backgroundColor: themeColors.text.primary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    elevation: 5,
-    shadowColor: themeColors.text.primary,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.22,
-    shadowRadius: 6,
-  },
-  mapMarkerIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: themeColors.role.center,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  mapLabelText: {
-    color: themeColors.bg.surface,
-    fontFamily: 'Onest_600SemiBold',
-    fontSize: 16,
-    lineHeight: 22,
-  },
-
-  /* ---------- Аркуш (від y = 294 до низу екрана) ---------- */
-  sheet: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 506,
+  content: {
+    flex: 1,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     overflow: 'hidden',
     paddingTop: 12,
+    paddingHorizontal: 20,
     paddingBottom: 24,
   },
-  handle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: themeColors.border.default,
-    marginBottom: 12,
-  },
-  sheetScroll: {
+  contentScroll: {
     flex: 1,
   },
-  sheetContent: {
-    paddingHorizontal: 20,
+  contentScrollContent: {
+    paddingBottom: 12,
   },
   identity: {
     gap: 12,
@@ -639,6 +485,9 @@ const styles = StyleSheet.create({
     marginTop: 16,
     gap: 14,
   },
+  addressGroup: {
+    gap: 8,
+  },
   profileInfoRow: {
     minHeight: 22,
     flexDirection: 'row',
@@ -647,6 +496,16 @@ const styles = StyleSheet.create({
   },
   profileInfoText: {
     flex: 1,
+  },
+  mapsLink: {
+    alignSelf: 'flex-start',
+    marginLeft: 32,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  mapsLinkPressed: {
+    opacity: 0.7,
   },
   servicesSection: {
     marginTop: 20,
@@ -685,7 +544,6 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   callButtonContainer: {
-    paddingHorizontal: 20,
     paddingTop: 12,
   },
   callButton: {

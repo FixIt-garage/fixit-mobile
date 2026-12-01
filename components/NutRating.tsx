@@ -10,6 +10,7 @@ export type NutRatingProps =
       mode: 'display';
       rating: number;
       size?: number;
+      decimalSeparator?: '.' | ',';
     }
   | {
       mode: 'input';
@@ -46,7 +47,10 @@ export function NutRating(props: NutRatingProps) {
 
   if (props.mode === 'display') {
     const size = props.size ?? SIZE;
-    const label = formatRating(props.rating);
+    const label = formatRating(props.rating).replace(
+      ',',
+      props.decimalSeparator ?? ',',
+    );
 
     return (
       <View
