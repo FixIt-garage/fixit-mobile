@@ -15,9 +15,27 @@ export type BackBarProps = {
   style?: StyleProp<ViewStyle>;
 };
 
+function BackButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Назад"
+      onPress={onPress}
+      style={styles.back}
+    >
+      <Icon name="chevron-left" color="icon/default" />
+    </Pressable>
+  );
+}
+
+function NavigationBackButton() {
+  const navigation = useNavigation();
+
+  return <BackButton onPress={() => navigation.goBack()} />;
+}
+
 export function BackBar({ title, onBack, right, style }: BackBarProps) {
   const theme = useTheme();
-  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
 
   return (
@@ -33,14 +51,7 @@ export function BackBar({ title, onBack, right, style }: BackBarProps) {
           },
         ]}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Назад"
-          onPress={onBack ?? (() => navigation.goBack())}
-          style={styles.back}
-        >
-          <Icon name="chevron-left" color="icon/default" />
-        </Pressable>
+        {onBack ? <BackButton onPress={onBack} /> : <NavigationBackButton />}
 
         <Text variant="h3" accessibilityRole="header" numberOfLines={1} style={styles.title}>
           {title}

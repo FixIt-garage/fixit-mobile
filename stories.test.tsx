@@ -47,9 +47,11 @@ import * as TabBarStories from './components/TabBar.stories';
 import * as CardStories from './components/Card.stories';
 import * as MasterCardStories from './components/MasterCard.stories';
 import * as ServiceCardStories from './components/ServiceCard.stories';
+import * as SkeletonCardStories from './components/SkeletonCard.stories';
 import * as RequestCardStories from './components/RequestCard.stories';
 import * as VolunteerRequestCardStories from './components/VolunteerRequestCard.stories';
 import * as ReviewCardStories from './components/ReviewCard.stories';
+import * as SearchResultsScreenStories from './screens/SearchResultsScreen.stories';
 
 setProjectAnnotations(preview);
 
@@ -86,6 +88,8 @@ const storyFiles = {
   Card: CardStories,
   MasterCard: MasterCardStories,
   ServiceCard: ServiceCardStories,
+  SkeletonCard: SkeletonCardStories,
+  SearchResultsScreen: SearchResultsScreenStories,
   RequestCard: RequestCardStories,
   VolunteerRequestCard: VolunteerRequestCardStories,
   ReviewCard: ReviewCardStories,
