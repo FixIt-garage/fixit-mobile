@@ -65,7 +65,6 @@ export const Default: Story = {
 export const Completed: Story = {
   args: {
     navigation,
-    onRatePress: action('Navigate to Feedback'),
     route: {
       key: 'RequestDetails-1-completed',
       name: 'RequestDetails',

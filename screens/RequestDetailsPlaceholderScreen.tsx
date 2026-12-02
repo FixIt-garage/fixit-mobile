@@ -26,9 +26,7 @@ import { useMasterPublic } from '../src/api/masterPublic';
 import { formatRating, formatShortDateTime } from '../src/format';
 import { useTheme } from '../src/theme';
 
-type Props = NativeStackScreenProps<MainStackParamList, 'RequestDetails'> & {
-  onRatePress?: () => void;
-};
+type Props = NativeStackScreenProps<MainStackParamList, 'RequestDetails'>;
 
 const TIMELINE_STEPS: {
   status: BackendIssueStatus;
@@ -63,9 +61,9 @@ function formatHeaderDate(value: string) {
 export default function RequestDetailsPlaceholderScreen({
   navigation,
   route,
-  onRatePress,
 }: Props) {
   const theme = useTheme();
+  const styles = createStyles(theme);
   const insets = useSafeAreaInsets();
   const { issueId, title: initialTitle } = route.params;
 
@@ -74,7 +72,7 @@ export default function RequestDetailsPlaceholderScreen({
 
   const issue = issueQuery.data;
   const assignedMaster = issue?.assigned_master ?? null;
-  const assignedMasterId = assignedMaster?.id ?? 0;
+  const assignedMasterId = issue?.assignee_master_id ?? 0;
   const masterQuery = useMasterPublic(assignedMasterId);
 
   const master = masterQuery.data;
@@ -91,12 +89,7 @@ export default function RequestDetailsPlaceholderScreen({
           { backgroundColor: theme.colors.bg.screen },
         ]}
       >
-        <View
-          style={[
-            styles.header,
-            { paddingTop: insets.top },
-          ]}
-        >
+        <View style={[styles.header, { paddingTop: insets.top }]}>
           <View style={styles.headerRow}>
             <Pressable
               accessibilityRole="button"
@@ -125,12 +118,7 @@ export default function RequestDetailsPlaceholderScreen({
           { backgroundColor: theme.colors.bg.screen },
         ]}
       >
-        <View
-          style={[
-            styles.header,
-            { paddingTop: insets.top },
-          ]}
-        >
+        <View style={[styles.header, { paddingTop: insets.top }]}>
           <View style={styles.headerRow}>
             <Pressable
               accessibilityRole="button"
@@ -148,7 +136,7 @@ export default function RequestDetailsPlaceholderScreen({
           <Icon name="circle-alert" size={36} color="text/secondary" />
           <Text variant="h3">Не вдалося завантажити заявку</Text>
           <Text variant="body" color="secondary">
-            Перевір з'єднання та спробуй ще раз.
+            Перевір з&apos;єднання та спробуй ще раз.
           </Text>
           <Button label="Повторити" onPress={() => issueQuery.refetch()} />
           <Button
@@ -163,13 +151,94 @@ export default function RequestDetailsPlaceholderScreen({
 
   const status = issueStatusToChipStatus[issue.status];
 
-  const masterName =
-    master
-      ? `${master.firstName} ${master.lastName}`
-      : assignedMaster?.name ?? 'Майстер';
+  const masterName = master
+    ? `${master.firstName} ${master.lastName}`
+    : assignedMaster?.name ?? 'Майстер';
 
   const masterRating = master?.rating ?? assignedMaster?.rating ?? null;
   const masterPhone = master?.phone ?? null;
+
+  const masterCardContent = assignedMaster ? (
+    <>
+      <View style={styles.masterInfo}>
+        {assignedMasterId > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Профіль майстра ${masterName}`}
+            onPress={() =>
+              navigation.navigate('MasterProfile', {
+                masterId: assignedMasterId,
+              })
+            }
+            style={({ pressed }) => [
+              styles.masterInfoPressable,
+              pressed && styles.masterInfoPressed,
+            ]}
+          >
+            <MasterAvatar
+              name={masterName}
+              styles={styles}
+              theme={theme}
+            />
+            <View style={styles.masterDetails}>
+              <Text variant="bodyBold" numberOfLines={1}>
+                {masterName}
+              </Text>
+              <Text variant="caption" color="secondary" numberOfLines={1}>
+                Майстер
+                {masterRating !== null
+                  ? ` · ★ ${formatRating(masterRating)}`
+                  : ''}
+              </Text>
+            </View>
+            <Icon name="chevron-right" size={24} color="text/secondary" />
+          </Pressable>
+        ) : (
+          <>
+            <MasterAvatar name={masterName} styles={styles} theme={theme} />
+            <View style={styles.masterDetails}>
+              <Text variant="bodyBold" numberOfLines={1}>
+                {masterName}
+              </Text>
+              <Text variant="caption" color="secondary" numberOfLines={1}>
+                Майстер
+                {masterRating !== null
+                  ? ` · ★ ${formatRating(masterRating)}`
+                  : ''}
+              </Text>
+            </View>
+          </>
+        )}
+      </View>
+
+      <View style={styles.masterDivider} />
+
+      {masterPhone ? (
+        <View style={styles.phoneRow}>
+          <Icon name="phone" size={24} color="text/secondary" />
+          <Text
+            variant="body"
+            numberOfLines={1}
+            style={styles.phoneNumber}
+          >
+            {masterPhone}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Подзвонити"
+            onPress={() => Linking.openURL(`tel:${masterPhone}`)}
+            hitSlop={8}
+          >
+            <Text variant="bodyBold" color="brand">
+              Подзвонити
+            </Text>
+          </Pressable>
+        </View>
+      ) : masterQuery.isLoading ? (
+        <ActivityIndicator color={theme.colors.bg.brand} />
+      ) : null}
+    </>
+  ) : null;
 
   return (
     <View
@@ -178,12 +247,7 @@ export default function RequestDetailsPlaceholderScreen({
         { backgroundColor: theme.colors.bg.screen },
       ]}
     >
-      <View
-        style={[
-          styles.header,
-          { paddingTop: insets.top },
-        ]}
-      >
+      <View style={[styles.header, { paddingTop: insets.top }]}>
         <View style={styles.headerRow}>
           <Pressable
             accessibilityRole="button"
@@ -234,80 +298,8 @@ export default function RequestDetailsPlaceholderScreen({
           ) : null}
         </Card>
 
-        {assignedMaster ? (
-          <Card style={styles.masterCard}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Профіль майстра ${masterName}`}
-              onPress={() =>
-                navigation.navigate('MasterProfile', {
-                  masterId: master?.id ?? assignedMaster.id,
-                })
-              }
-              style={({ pressed }) => [
-                styles.masterInfo,
-                pressed && styles.masterInfoPressed,
-              ]}
-            >
-              <LinearGradient
-                colors={['#3B82F6', '#1E40AF']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.masterAvatar}
-              >
-                <Text
-                  variant="h2"
-                  color="onBrand"
-                  style={styles.masterInitials}
-                >
-                  {getInitials(masterName)}
-                </Text>
-              </LinearGradient>
-
-              <View style={styles.masterDetails}>
-                <Text variant="bodyBold" numberOfLines={1}>
-                  {masterName}
-                </Text>
-                <Text variant="caption" color="secondary" numberOfLines={1}>
-                  Майстер
-                  {masterRating !== null
-                    ? ` · ★ ${formatRating(masterRating)}`
-                    : ''}
-                </Text>
-              </View>
-
-              <Icon name="chevron-right" size={24} color="text/secondary" />
-            </Pressable>
-
-            <View style={styles.masterDivider} />
-
-            {masterPhone ? (
-              <View style={styles.phoneRow}>
-                <Icon name="phone" size={24} color="text/secondary" />
-
-                <Text
-                  variant="body"
-                  numberOfLines={1}
-                  style={styles.phoneNumber}
-                >
-                  {masterPhone}
-                </Text>
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Подзвонити"
-                  onPress={() => Linking.openURL(`tel:${masterPhone}`)}
-                  hitSlop={8}
-                >
-                  <Text variant="bodyBold" color="brand">
-                    Подзвонити
-                  </Text>
-                </Pressable>
-              </View>
-            ) : masterQuery.isLoading ? (
-              <ActivityIndicator color={theme.colors.bg.brand} />
-            ) : null}
-          </Card>
+        {masterCardContent ? (
+          <Card style={styles.masterCard}>{masterCardContent}</Card>
         ) : null}
 
         <Card style={styles.timelineCard}>
@@ -316,7 +308,7 @@ export default function RequestDetailsPlaceholderScreen({
           </Text>
 
           <View style={styles.timelineList}>
-            {TIMELINE_STEPS.map((step, index) => {
+            {TIMELINE_STEPS.map((step) => {
               const reached = issue.timeline.some(
                 (event) => event.status === step.status,
               );
@@ -329,7 +321,8 @@ export default function RequestDetailsPlaceholderScreen({
                     new Date(b.created_at).getTime(),
                 )[0];
 
-              const isCompleted = issue.status === 'done' && step.status === 'done';
+              const isCompleted =
+                issue.status === 'done' && step.status === 'done';
               const dotColor = isCompleted
                 ? theme.colors.text.success
                 : theme.colors.bg.brand;
@@ -386,183 +379,195 @@ export default function RequestDetailsPlaceholderScreen({
             </Text>
           ) : null}
         </Card>
-
-        {['sent', 'accepted', 'in_progress'].includes(issue.status) &&
-        assignedMaster ? (
-          <Button
-            label="Написати майстру"
-            onPress={() =>
-              navigation.navigate('Tabs', { screen: 'chats' })
-            }
-            style={styles.rateButton}
-          />
-        ) : null}
-
-        {issue.status === 'done' ? (
-          <Button
-            label="Оцінити роботу"
-            onPress={onRatePress ?? (() => navigation.goBack())}
-            style={styles.rateButton}
-          />
-        ) : null}
       </ScrollView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  center: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-  },
-  header: {
-    backgroundColor: '#FFFFFF',
-  },
-  headerRow: {
-    height: 56,
-    paddingTop: 2,
-    paddingLeft: 8,
-    paddingRight: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitles: {
-    flex: 1,
-    gap: 0,
-  },
-  content: {
-    paddingTop: 16,
-    paddingHorizontal: 20,
-    paddingBottom: 24,
-    gap: 12,
-  },
-  requestCard: {
-    padding: 16,
-    gap: 8,
-    borderRadius: 24,
-    borderColor: '#E3E6EB',
-    backgroundColor: '#FFFFFF',
-    ...{
-      shadowColor: '#121726',
+function MasterAvatar({
+  name,
+  styles,
+  theme,
+}: {
+  name: string;
+  styles: ReturnType<typeof createStyles>;
+  theme: ReturnType<typeof useTheme>;
+}) {
+  return (
+    <LinearGradient
+      colors={[theme.colors.bg.brand, theme.colors.bg.brandPressed]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={styles.masterAvatar}
+    >
+      <Text
+        variant="h2"
+        color="onBrand"
+        style={styles.masterInitials}
+      >
+        {getInitials(name)}
+      </Text>
+    </LinearGradient>
+  );
+}
+
+function createStyles(theme: ReturnType<typeof useTheme>) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+    },
+    center: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 12,
+    },
+    header: {
+      backgroundColor: theme.colors.bg.surface,
+    },
+    headerRow: {
+      height: 56,
+      paddingTop: 2,
+      paddingLeft: 8,
+      paddingRight: 20,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    backButton: {
+      width: 40,
+      height: 40,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    headerTitles: {
+      flex: 1,
+      gap: 0,
+    },
+    content: {
+      paddingTop: 16,
+      paddingHorizontal: 20,
+      paddingBottom: 24,
+      gap: 12,
+    },
+    requestCard: {
+      padding: 16,
+      gap: 8,
+      borderRadius: 24,
+      borderColor: theme.colors.border.default,
+      backgroundColor: theme.colors.bg.surface,
+      shadowColor: theme.colors.text.primary,
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.06,
       shadowRadius: 8,
       elevation: 2,
     },
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  masterCard: {
-    padding: 16,
-    gap: 0,
-    borderRadius: 24,
-    borderColor: '#E3E6EB',
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#121726',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  masterInfo: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  masterInfoPressed: {
-    opacity: 0.7,
-  },
-  masterAvatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  masterInitials: {
-    fontSize: 14,
-    lineHeight: 24,
-    letterSpacing: -0.28,
-  },
-  masterDetails: {
-    flex: 1,
-    gap: 0,
-  },
-  masterDivider: {
-    height: 1,
-    backgroundColor: '#E3E6EB',
-    marginVertical: 12,
-  },
-  phoneRow: {
-    minHeight: 24,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  phoneNumber: {
-    flex: 1,
-  },
-  rateButton: {
-    width: '100%',
-  },
-  timelineCard: {
-    padding: 16,
-    gap: 0,
-    borderRadius: 24,
-    borderColor: '#E3E6EB',
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#121726',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  timelineTitle: {
-    marginBottom: 16,
-  },
-  timelineList: {
-    gap: 14,
-  },
-  timelineRow: {
-    height: 38,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-  },
-  timelineDot: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  timelineText: {
-    flex: 1,
-    gap: 0,
-  },
-  message: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    gap: 16,
-  },
-});
+    cardHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+    },
+    masterCard: {
+      padding: 16,
+      gap: 0,
+      borderRadius: 24,
+      borderColor: theme.colors.border.default,
+      backgroundColor: theme.colors.bg.surface,
+      shadowColor: theme.colors.text.primary,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.06,
+      shadowRadius: 8,
+      elevation: 2,
+    },
+    masterInfo: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+    },
+    masterInfoPressable: {
+      flex: 1,
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+    },
+    masterInfoPressed: {
+      opacity: 0.7,
+    },
+    masterAvatar: {
+      width: 44,
+      height: 44,
+      borderRadius: 16,
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: 'hidden',
+    },
+    masterInitials: {
+      fontSize: 14,
+      lineHeight: 24,
+      letterSpacing: -0.28,
+    },
+    masterDetails: {
+      flex: 1,
+      gap: 0,
+    },
+    masterDivider: {
+      height: 1,
+      backgroundColor: theme.colors.border.default,
+      marginVertical: 12,
+    },
+    phoneRow: {
+      minHeight: 24,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+    },
+    phoneNumber: {
+      flex: 1,
+    },
+    timelineCard: {
+      padding: 16,
+      gap: 0,
+      borderRadius: 24,
+      borderColor: theme.colors.border.default,
+      backgroundColor: theme.colors.bg.surface,
+      shadowColor: theme.colors.text.primary,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.06,
+      shadowRadius: 8,
+      elevation: 2,
+    },
+    timelineTitle: {
+      marginBottom: 16,
+    },
+    timelineList: {
+      gap: 14,
+    },
+    timelineRow: {
+      minHeight: 38,
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 12,
+    },
+    timelineDot: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      borderWidth: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    timelineText: {
+      flex: 1,
+      gap: 0,
+    },
+    message: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 24,
+      gap: 16,
+    },
+  });
+}

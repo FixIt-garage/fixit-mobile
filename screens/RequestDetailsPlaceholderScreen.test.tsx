@@ -120,7 +120,6 @@ const mockIssue = {
     },
   ],
   assigned_master: {
-    id: 12,
     name: 'Андрій Мельник',
     rating: 4.8,
   },
@@ -238,7 +237,7 @@ describe('RequestDetailsPlaceholderScreen', () => {
     ['accepted', 2],
     ['in_progress', 3],
   ] as const)(
-    'shows the correct timeline and chat action for %s status',
+    'shows the correct timeline without an unavailable chat action for %s status',
     async (status, expectedEvents) => {
       const timeline = mockIssue.timeline.slice(0, expectedEvents);
 
@@ -263,23 +262,13 @@ describe('RequestDetailsPlaceholderScreen', () => {
       expect(screen.getByText('В роботі')).toBeTruthy();
       expect(screen.getByText('Виконана')).toBeTruthy();
 
-      expect(
-        screen.getByRole('button', { name: 'Написати майстру' }),
-      ).toBeTruthy();
+      expect(screen.queryByText('Написати майстру')).toBeNull();
       expect(screen.queryByText('Оцінити роботу')).toBeNull();
-
-      fireEvent.press(
-        screen.getByRole('button', { name: 'Написати майстру' }),
-      );
-
-      expect(mockNavigate).toHaveBeenCalledWith('Tabs', {
-        screen: 'chats',
-      });
+      expect(mockNavigate).not.toHaveBeenCalled();
     },
   );
 
-  it('shows the completed timeline and calls the rating action for done status', async () => {
-    const onRatePress = jest.fn();
+  it('shows the completed timeline without an unavailable rating action', async () => {
 
     mockedUseIssueDetails.mockReturnValue({
       data: {
@@ -301,11 +290,7 @@ describe('RequestDetailsPlaceholderScreen', () => {
     } as unknown as ReturnType<typeof useIssueDetails>);
 
     await render(
-      <RequestDetailsScreen
-        navigation={navigation}
-        route={route}
-        onRatePress={onRatePress}
-      />,
+      <RequestDetailsScreen navigation={navigation} route={route} />,
       { wrapper: Wrapper },
     );
 
@@ -316,11 +301,7 @@ describe('RequestDetailsPlaceholderScreen', () => {
     expect(screen.getByText('В роботі')).toBeTruthy();
     expect(screen.getByText('Виконана')).toBeTruthy();
 
-    fireEvent.press(
-      screen.getByRole('button', { name: 'Оцінити роботу' }),
-    );
-
-    expect(onRatePress).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Оцінити роботу')).toBeNull();
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 

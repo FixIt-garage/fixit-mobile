@@ -37,7 +37,6 @@ export type IssueStatusEvent = {
 };
 
 export type AssignedMaster = {
-  id: number;
   name: string;
   rating: number | null;
 };
@@ -80,7 +79,7 @@ export const MOCK_ISSUES: Issue[] = [
     district: null,
     status: 'done',
     owner_id: 1,
-    assignee_master_id: null,
+    assignee_master_id: 12,
     assignee_company_id: null,
     created_at: '2026-10-21T10:00:00Z',
     updated_at: '2026-10-21T10:00:00Z',
@@ -94,7 +93,7 @@ export const MOCK_ISSUES: Issue[] = [
     district: null,
     status: 'in_progress',
     owner_id: 1,
-    assignee_master_id: null,
+    assignee_master_id: 12,
     assignee_company_id: null,
     created_at: '2026-10-22T10:00:00Z',
     updated_at: '2026-10-22T10:00:00Z',
@@ -135,15 +134,70 @@ export const MOCK_ISSUE_DETAILS: Record<number, IssueDetail> = {
       issue.id,
       {
         ...issue,
-        timeline: [
-          {
-            id: issue.id,
-            status: issue.status,
-            created_at: issue.updated_at,
-            actor_id: issue.owner_id,
-          },
-        ],
-        assigned_master: null,
+        timeline:
+          issue.id === 1
+            ? [
+                {
+                  id: 1,
+                  status: 'sent' as const,
+                  created_at: '2026-10-21T10:00:00Z',
+                  actor_id: issue.owner_id,
+                },
+                {
+                  id: 2,
+                  status: 'accepted' as const,
+                  created_at: '2026-10-21T10:35:00Z',
+                  actor_id: 12,
+                },
+                {
+                  id: 3,
+                  status: 'in_progress' as const,
+                  created_at: '2026-10-22T09:10:00Z',
+                  actor_id: 12,
+                },
+                {
+                  id: 4,
+                  status: 'done' as const,
+                  created_at: '2026-10-22T10:12:00Z',
+                  actor_id: 12,
+                },
+              ]
+            : issue.id === 2
+              ? [
+                {
+                  id: 2,
+                  status: 'sent' as const,
+                  created_at: '2026-10-22T10:00:00Z',
+                  actor_id: issue.owner_id,
+                },
+                {
+                  id: 3,
+                  status: 'accepted' as const,
+                  created_at: '2026-10-22T10:35:00Z',
+                  actor_id: 12,
+                },
+                {
+                  id: 4,
+                  status: 'in_progress' as const,
+                  created_at: '2026-10-22T11:10:00Z',
+                  actor_id: 12,
+                },
+              ]
+            : [
+                {
+                  id: issue.id,
+                  status: issue.status,
+                  created_at: issue.updated_at,
+                  actor_id: issue.owner_id,
+                },
+              ],
+        assigned_master:
+          issue.id === 1 || issue.id === 2
+            ? {
+                name: 'Андрій Мельник',
+                rating: 4.9,
+              }
+            : null,
       },
     ]),
   ),
