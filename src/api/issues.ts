@@ -38,7 +38,7 @@ export type IssueStatusEvent = {
 
 export type AssignedMaster = {
   name: string;
-  rating: number | null;
+  rating: number | string | null;
 };
 
 export type IssueDetail = Issue & {

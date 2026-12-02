@@ -200,6 +200,34 @@ describe('RequestDetailsPlaceholderScreen', () => {
     expect(screen.getByText('Виконана')).toBeTruthy();
   });
 
+  it('formats assigned master string rating while master profile is loading', async () => {
+    mockedUseIssueDetails.mockReturnValue({
+      data: {
+        ...mockIssue,
+        assigned_master: {
+          name: 'Андрій Мельник',
+          rating: '4.80',
+        },
+      },
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    } as unknown as ReturnType<typeof useIssueDetails>);
+
+    mockedUseMasterPublic.mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isError: false,
+    } as unknown as ReturnType<typeof useMasterPublic>);
+
+    await render(
+      <RequestDetailsScreen navigation={navigation} route={route} />,
+      { wrapper: Wrapper },
+    );
+
+    expect(screen.getByText('Майстер · ★ 4,8')).toBeTruthy();
+  });
+
   it('opens master profile when the master row is pressed', async () => {
     await render(
       <RequestDetailsScreen navigation={navigation} route={route} />,

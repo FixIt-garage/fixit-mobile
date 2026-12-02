@@ -47,6 +47,16 @@ function getInitials(name: string) {
     .join('');
 }
 
+function normalizeRating(value: number | string | null | undefined): number | null {
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+
+  const rating = typeof value === 'number' ? value : Number(value);
+
+  return Number.isFinite(rating) ? rating : null;
+}
+
 function formatHeaderDate(value: string) {
   const date = new Date(value);
 
@@ -155,7 +165,7 @@ export default function RequestDetailsPlaceholderScreen({
     ? `${master.firstName} ${master.lastName}`
     : assignedMaster?.name ?? 'Майстер';
 
-  const masterRating = master?.rating ?? assignedMaster?.rating ?? null;
+  const masterRating = master?.rating ?? normalizeRating(assignedMaster?.rating);
   const masterPhone = master?.phone ?? null;
 
   const masterCardContent = assignedMaster ? (
