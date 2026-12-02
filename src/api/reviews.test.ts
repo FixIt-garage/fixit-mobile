@@ -30,6 +30,24 @@ describe('reviewErrorMessage', () => {
     ).toBe('Відгук можна залишити лише для виконаної заявки.');
   });
 
+  it('does not call a missing review target a duplicate', () => {
+    expect(
+      reviewErrorMessage(new ApiError(409, { detail: 'The issue has no review target' })),
+    ).toBe('Не вдалося визначити, кому залишити відгук. Спробуйте пізніше.');
+    expect(
+      reviewErrorMessage(new ApiError(409, { detail: 'The original review target is unknown' })),
+    ).toBe('Не вдалося визначити, кому залишити відгук. Спробуйте пізніше.');
+  });
+
+  it('uses the general message for an unknown 409', () => {
+    expect(reviewErrorMessage(new ApiError(409, { detail: 'Something else' }))).toBe(
+      'Не вдалося надіслати відгук. Спробуйте ще раз.',
+    );
+    expect(reviewErrorMessage(new ApiError(409, null))).toBe(
+      'Не вдалося надіслати відгук. Спробуйте ще раз.',
+    );
+  });
+
   it('falls back to a general message', () => {
     expect(reviewErrorMessage(new Error('offline'))).toBe(
       'Не вдалося надіслати відгук. Спробуйте ще раз.',

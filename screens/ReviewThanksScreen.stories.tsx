@@ -7,7 +7,7 @@ const meta = {
   title: 'Screens/14 Дякуємо за відгук',
   component: ReviewThanksView,
   args: {
-    onHome: action('home'),
+    onRequests: action('requests'),
   },
   decorators: [
     (Story) => (

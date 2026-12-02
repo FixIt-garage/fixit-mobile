@@ -23,6 +23,7 @@ import {
   RequestsTabScreen,
 } from '../screens/MainTabScreens';
 import { useAuth } from '../src/auth/AuthProvider';
+import type { ReviewTarget } from '../src/api/reviews';
 import type { MainTabKey } from '../src/mainTabs';
 import type { Role } from '../src/roles';
 import { NavigationTabBar } from './NavigationTabBar';
@@ -48,7 +49,7 @@ export type MainStackParamList = {
   };
   MasterProfileSetup: undefined;
   RequestDetails: { issueId: number; title: string };
-  Review: { issueId: number; title: string; masterName?: string };
+  Review: { issueId: number; title: string; target?: ReviewTarget };
   ReviewThanks: undefined;
   VolunteerRequests: undefined;
   VolunteerRequestDetails: { requestId: number; title: string };

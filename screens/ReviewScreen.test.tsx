@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useCreateReview } from '../src/api/reviews';
 import ReviewScreen, { ReviewView, ratingLabel, reviewQuestion } from './ReviewScreen';
-import { ReviewThanksView } from './ReviewThanksScreen';
+import ReviewThanksScreen, { ReviewThanksView } from './ReviewThanksScreen';
 
 jest.mock('../src/api/reviews', () => ({
   ...jest.requireActual('../src/api/reviews'),
@@ -26,7 +26,7 @@ async function renderView(props: Partial<ComponentProps<typeof ReviewView>> = {}
   await render(
     withSafeArea(
       <ReviewView
-        masterName="Андрій Мельник"
+        target={{ kind: 'master', name: 'Андрій Мельник' }}
         requestTitle="Пральна машина не зливає воду"
         onSubmit={onSubmit}
         onBack={jest.fn()}
@@ -38,8 +38,13 @@ async function renderView(props: Partial<ComponentProps<typeof ReviewView>> = {}
 }
 
 describe('review texts', () => {
-  it('asks about the master by first name', () => {
-    expect(reviewQuestion('Андрій Мельник')).toBe('Як попрацював Андрій?');
+  it('asks about the real review target', () => {
+    expect(reviewQuestion({ kind: 'master', name: 'Андрій Мельник' })).toBe(
+      'Як попрацював Андрій?',
+    );
+    expect(reviewQuestion({ kind: 'service_center', name: 'ТехноСервіс' })).toBe(
+      'Як вам сервіс «ТехноСервіс»?',
+    );
     expect(reviewQuestion(undefined)).toBe('Як вам робота?');
   });
 
@@ -116,7 +121,11 @@ describe('ReviewScreen', () => {
             {
               key: 'Review',
               name: 'Review',
-              params: { issueId: 1024, title: 'Тече кран', masterName: 'Андрій Мельник' },
+              params: {
+                issueId: 1024,
+                title: 'Тече кран',
+                target: { kind: 'master', name: 'Андрій Мельник' },
+              },
             } as never
           }
         />,
@@ -135,12 +144,30 @@ describe('ReviewScreen', () => {
 });
 
 describe('ReviewThanksView', () => {
-  it('thanks the client and goes home', async () => {
-    const onHome = jest.fn();
-    await render(withSafeArea(<ReviewThanksView onHome={onHome} />));
+  it('thanks the client and goes back to requests', async () => {
+    const onRequests = jest.fn();
+    await render(withSafeArea(<ReviewThanksView onRequests={onRequests} />));
 
     expect(screen.getByText('Дякуємо за відгук!')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'На головну' }));
-    expect(onHome).toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'До заявок' }));
+    expect(onRequests).toHaveBeenCalled();
+  });
+});
+
+describe('ReviewThanksScreen', () => {
+  it('opens the requests tab', async () => {
+    const navigation = { popTo: jest.fn() };
+
+    await render(
+      withSafeArea(
+        <ReviewThanksScreen
+          navigation={navigation as never}
+          route={{ key: 'ReviewThanks', name: 'ReviewThanks' } as never}
+        />,
+      ),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'До заявок' }));
+
+    expect(navigation.popTo).toHaveBeenCalledWith('Tabs', { screen: 'requests' });
   });
 });

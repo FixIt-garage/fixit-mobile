@@ -7,7 +7,7 @@ const meta = {
   title: 'Screens/13 Відгук і оцінка',
   component: ReviewView,
   args: {
-    masterName: 'Андрій Мельник',
+    target: { kind: 'master', name: 'Андрій Мельник' },
     requestTitle: 'Пральна машина не зливає воду',
     onSubmit: action('submit'),
     onBack: action('back'),
@@ -36,5 +36,9 @@ export const AlreadyReviewed: Story = {
 };
 
 export const ServiceCenter: Story = {
-  args: { masterName: undefined },
+  args: { target: { kind: 'service_center', name: 'ТехноСервіс' } },
+};
+
+export const UnknownTarget: Story = {
+  args: { target: undefined },
 };

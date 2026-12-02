@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiGet, apiRequest } from '../../api/client';
 import { withMock, isMockMode } from './mock';
+import type { ReviewTarget } from './reviews';
 
 export type BackendIssueStatus =
   'sent' | 'accepted' | 'in_progress' | 'done' | 'declined' | 'cancelled';
@@ -44,6 +45,7 @@ export type AssignedMaster = {
 export type IssueDetail = Issue & {
   timeline: IssueStatusEvent[];
   assigned_master: AssignedMaster | null;
+  review_target?: ReviewTarget | null;
 };
 
 export type IssueCounts = {

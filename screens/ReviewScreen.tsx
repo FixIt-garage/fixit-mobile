@@ -10,6 +10,7 @@ import {
   useCreateReview,
   type ReviewInput,
   type ReviewTag,
+  type ReviewTarget,
 } from '../src/api/reviews';
 import { useTheme } from '../src/theme';
 import { Avatar } from '../components/Avatar';
@@ -37,13 +38,19 @@ export function ratingLabel(rating: number): string {
   return rating > 0 ? `${rating} з 5 · ${RATING_WORDS[rating]}` : 'Оберіть оцінку';
 }
 
-export function reviewQuestion(masterName?: string): string {
-  const firstName = masterName?.trim().split(/\s+/)[0];
-  return firstName ? `Як попрацював ${firstName}?` : 'Як вам робота?';
+export function reviewQuestion(target?: ReviewTarget): string {
+  const name = target?.name.trim();
+  if (!target || !name) {
+    return 'Як вам робота?';
+  }
+  if (target.kind === 'service_center') {
+    return `Як вам сервіс «${name}»?`;
+  }
+  return `Як попрацював ${name.split(/\s+/)[0]}?`;
 }
 
 export type ReviewViewProps = {
-  masterName?: string;
+  target?: ReviewTarget;
   requestTitle: string;
   sending?: boolean;
   error?: string;
@@ -52,7 +59,7 @@ export type ReviewViewProps = {
 };
 
 export function ReviewView({
-  masterName,
+  target,
   requestTitle,
   sending = false,
   error,
@@ -83,8 +90,8 @@ export function ReviewView({
         >
           <View style={[styles.center, { gap: theme.spacing.sm }]}>
             <Avatar
-              initials={getInitials(masterName ?? '') || '?'}
-              gradient="client"
+              initials={getInitials(target?.name ?? '') || '?'}
+              gradient={target?.kind === 'service_center' ? 'center' : 'client'}
               size={80}
               radius={20}
             />
@@ -93,7 +100,7 @@ export function ReviewView({
               accessibilityRole="header"
               style={[styles.centerText, { marginTop: theme.spacing.sm }]}
             >
-              {reviewQuestion(masterName)}
+              {reviewQuestion(target)}
             </Text>
             <Text variant="body" color="secondary" numberOfLines={2} style={styles.centerText}>
               {requestTitle}
@@ -157,12 +164,12 @@ export function ReviewView({
 }
 
 export default function ReviewScreen({ navigation, route }: Props) {
-  const { issueId, title, masterName } = route.params;
+  const { issueId, title, target } = route.params;
   const review = useCreateReview(issueId);
 
   return (
     <ReviewView
-      masterName={masterName}
+      target={target}
       requestTitle={title}
       sending={review.isPending}
       error={review.isError ? reviewErrorMessage(review.error) : undefined}

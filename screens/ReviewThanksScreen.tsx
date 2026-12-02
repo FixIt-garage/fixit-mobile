@@ -10,10 +10,10 @@ import { Text } from '../components/Text';
 type Props = NativeStackScreenProps<MainStackParamList, 'ReviewThanks'>;
 
 export type ReviewThanksViewProps = {
-  onHome: () => void;
+  onRequests: () => void;
 };
 
-export function ReviewThanksView({ onHome }: ReviewThanksViewProps) {
+export function ReviewThanksView({ onRequests }: ReviewThanksViewProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -51,13 +51,15 @@ export function ReviewThanksView({ onHome }: ReviewThanksViewProps) {
         </Text>
       </View>
 
-      <Button label="На головну" onPress={onHome} />
+      <Button label="До заявок" onPress={onRequests} />
     </View>
   );
 }
 
 export default function ReviewThanksScreen({ navigation }: Props) {
-  return <ReviewThanksView onHome={() => navigation.popTo('Tabs', { screen: 'home' })} />;
+  return (
+    <ReviewThanksView onRequests={() => navigation.popTo('Tabs', { screen: 'requests' })} />
+  );
 }
 
 const styles = StyleSheet.create({

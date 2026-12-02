@@ -397,7 +397,7 @@ export default function RequestDetailsPlaceholderScreen({
               navigation.navigate('Review', {
                 issueId: issue.id,
                 title: issue.title,
-                masterName: assignedMaster?.name,
+                target: issue.review_target ?? undefined,
               })
             }
           />

@@ -334,7 +334,34 @@ describe('RequestDetailsPlaceholderScreen', () => {
     expect(mockNavigate).toHaveBeenCalledWith('Review', {
       issueId: 1024,
       title: 'Пральна машина не зливає воду',
-      masterName: 'Андрій Мельник',
+      target: undefined,
+    });
+  });
+
+  it('passes the real review target to the review form', async () => {
+    mockedUseIssueDetails.mockReturnValue({
+      data: {
+        ...mockIssue,
+        status: 'done',
+        assignee_company_id: null,
+        review_target: { kind: 'service_center', name: 'ТехноСервіс' },
+      },
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    } as unknown as ReturnType<typeof useIssueDetails>);
+
+    await render(
+      <RequestDetailsScreen navigation={navigation} route={route} />,
+      { wrapper: Wrapper },
+    );
+
+    await fireEvent.press(screen.getByText('Оцінити роботу'));
+
+    expect(mockNavigate).toHaveBeenCalledWith('Review', {
+      issueId: 1024,
+      title: 'Пральна машина не зливає воду',
+      target: { kind: 'service_center', name: 'ТехноСервіс' },
     });
   });
 
