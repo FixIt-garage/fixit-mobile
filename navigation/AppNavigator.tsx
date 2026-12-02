@@ -15,7 +15,8 @@ import WhoAreYouScreen from '../screens/WhoAreYouScreen';
 import RequestDetailsPlaceholderScreen from '../screens/RequestDetailsPlaceholderScreen';
 import ReviewScreen from '../screens/ReviewScreen';
 import ReviewThanksScreen from '../screens/ReviewThanksScreen';
-import VolunteerRequestDetailsPlaceholderScreen from '../screens/VolunteerRequestDetailsPlaceholderScreen';
+import VolunteerJoinedScreen from '../screens/VolunteerJoinedScreen';
+import VolunteerRequestDetailsScreen from '../screens/VolunteerRequestDetailsScreen';
 import VolunteerRequestsScreen from '../screens/VolunteerRequestsScreen';
 import {
   ChatsTabScreen,
@@ -54,6 +55,7 @@ export type MainStackParamList = {
   ReviewThanks: undefined;
   VolunteerRequests: undefined;
   VolunteerRequestDetails: { requestId: number; title: string };
+  VolunteerJoined: { eventDate: string | null; address: string };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -136,7 +138,12 @@ function SignedInStack() {
       />
       <MainStack.Screen
         name="VolunteerRequestDetails"
-        component={VolunteerRequestDetailsPlaceholderScreen}
+        component={VolunteerRequestDetailsScreen}
+      />
+      <MainStack.Screen
+        name="VolunteerJoined"
+        component={VolunteerJoinedScreen}
+        options={{ gestureEnabled: false }}
       />
     </MainStack.Navigator>
   );

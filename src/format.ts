@@ -49,3 +49,30 @@ export function formatYears(years: number): string {
 export function formatPrice(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(2).replace('.', ',');
 }
+
+const WEEKDAYS = ['Неділя', 'Понеділок', 'Вівторок', 'Середа', 'Четвер', 'Пʼятниця', 'Субота'];
+
+const GENITIVE_MONTHS = [
+  'січня',
+  'лютого',
+  'березня',
+  'квітня',
+  'травня',
+  'червня',
+  'липня',
+  'серпня',
+  'вересня',
+  'жовтня',
+  'листопада',
+  'грудня',
+];
+
+export function formatTime(date: Date): string {
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
+}
+
+export function formatLongDateTime(date: Date): string {
+  return `${WEEKDAYS[date.getDay()]}, ${date.getDate()} ${GENITIVE_MONTHS[date.getMonth()]}, ${formatTime(date)}`;
+}
