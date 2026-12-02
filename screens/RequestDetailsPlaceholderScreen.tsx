@@ -389,6 +389,19 @@ export default function RequestDetailsPlaceholderScreen({
             </Text>
           ) : null}
         </Card>
+
+        {issue.status === 'done' ? (
+          <Button
+            label="Оцінити роботу"
+            onPress={() =>
+              navigation.navigate('Review', {
+                issueId: issue.id,
+                title: issue.title,
+                masterName: assignedMaster?.name,
+              })
+            }
+          />
+        ) : null}
       </ScrollView>
     </View>
   );
