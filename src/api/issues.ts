@@ -27,7 +27,8 @@ export type CreateIssueInput = {
   category_id: number;
   address?: string | null;
   district?: string | null;
-  assignee_company_id: number;
+  assignee_master_id?: number;
+  assignee_company_id?: number;
 };
 
 export type IssueStatusEvent = {

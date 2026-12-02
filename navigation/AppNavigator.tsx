@@ -24,6 +24,7 @@ import {
 } from '../screens/MainTabScreens';
 import { useAuth } from '../src/auth/AuthProvider';
 import type { ReviewTarget } from '../src/api/reviews';
+import type { IssueDraft } from '../src/issueDraft';
 import type { MainTabKey } from '../src/mainTabs';
 import type { Role } from '../src/roles';
 import { NavigationTabBar } from './NavigationTabBar';
@@ -40,7 +41,7 @@ export type MainTabParamList = Record<MainTabKey, undefined>;
 
 export type MainStackParamList = {
   Tabs: NavigatorScreenParams<MainTabParamList> | undefined;
-  MasterProfile: { masterId: number };
+  MasterProfile: { masterId: number; draft?: IssueDraft };
   ServiceCenterProfile: { serviceCenterId: number; draftDescription?: string };
   SearchResults: { city: string; categoryId: number; description: string };
   CreateServiceCenterRequest: {

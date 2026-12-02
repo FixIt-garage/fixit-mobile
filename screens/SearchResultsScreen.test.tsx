@@ -132,7 +132,10 @@ describe('SearchResultsScreen', () => {
 
     await fireEvent.press(screen.getByText('Андрій Мельник'));
 
-    expect(navigate).toHaveBeenCalledWith('MasterProfile', { masterId: 12 });
+    expect(navigate).toHaveBeenCalledWith('MasterProfile', {
+      masterId: 12,
+      draft: { categoryId: 1, description: 'Не крутить барабан' },
+    });
   });
 
   it('loads the next page when the list reaches the end', async () => {
