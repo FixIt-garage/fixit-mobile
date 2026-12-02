@@ -105,21 +105,27 @@ export function ClientHomeView({
     });
   }, [draft, getFieldState, setValue]);
 
-  // Зберігаємо чернетку лише після того, як людина щось змінила сама:
-  // автопідставлене місто чи відновлена чернетка не перезаписують сховище
+  // Зберігаємо чернетку лише після того, як людина щось змінила сама: автопідставлене місто
+  // чи відновлена чернетка не перезаписують сховище. Саму дію людини фіксуємо в onChange,
+  // а не через isDirty: якщо людина стерла відновлений опис, форма знову дорівнює початковим
+  // значенням, isDirty стає false — але чернетку все одно треба оновити (тобто видалити).
   const watched = useWatch({ control });
   const userEdited = useRef(false);
-  const { isDirty } = formState;
+  const byUser =
+    <T,>(onChange: (value: T) => void) =>
+    (value: T) => {
+      userEdited.current = true;
+      onChange(value);
+    };
 
   useEffect(() => {
-    if (isDirty) userEdited.current = true;
     if (!userEdited.current || !onDraftChange) return;
     onDraftChange({
       city: watched.city ?? '',
       categoryId: watched.categoryId ?? '',
       description: watched.description ?? '',
     });
-  }, [watched.city, watched.categoryId, watched.description, isDirty, onDraftChange]);
+  }, [watched.city, watched.categoryId, watched.description, onDraftChange]);
 
   const submit = handleSubmit((values) => {
     onSearch({
@@ -168,7 +174,7 @@ export function ClientHomeView({
                     placeholder="Ваше місто"
                     textContentType="addressCity"
                     value={field.value}
-                    onChangeText={field.onChange}
+                    onChangeText={byUser(field.onChange)}
                     onBlur={field.onBlur}
                     error={fieldState.error?.message}
                   />
@@ -206,7 +212,7 @@ export function ClientHomeView({
                           label: category.name,
                         }))}
                         value={field.value || null}
-                        onChange={field.onChange}
+                        onChange={byUser(field.onChange)}
                       />
                     )}
                   />
@@ -227,7 +233,7 @@ export function ClientHomeView({
                     placeholder="Наприклад: пральна машина Bosch не зливає воду"
                     maxLength={DESCRIPTION_MAX}
                     value={field.value}
-                    onChangeText={field.onChange}
+                    onChangeText={byUser(field.onChange)}
                     onBlur={field.onBlur}
                     error={fieldState.error?.message}
                   />

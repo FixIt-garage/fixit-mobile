@@ -120,6 +120,26 @@ describe('ClientHomeScreen', () => {
         );
     });
 
+    it('forgets a restored description once the user clears it', async () => {
+        // Чернетка лише з описом: місто береться з профілю, категорії немає
+        await saveRequestDraft(7, { city: '', categoryId: '', description: 'Тече кран на кухні' });
+        const first = await render(<ClientHomeScreen />);
+        const description = await screen.findByDisplayValue('Тече кран на кухні');
+
+        // Одна дія: стерли опис — форма знову дорівнює початковим значенням
+        await fireEvent.changeText(description, '');
+        await waitFor(async () => expect(await loadRequestDraft(7)).toBeNull());
+
+        // «Закрили й відкрили» екран — старий текст не повертається
+        await first.unmount();
+        await render(<ClientHomeScreen />);
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(screen.queryByDisplayValue('Тече кран на кухні')).toBeNull();
+        expect(screen.getByLabelText('Що зламалося?').props.value).toBe('');
+    });
+
     it('keeps the draft after the search: the request is not sent yet', async () => {
         await saveRequestDraft(7, { city: 'Львів', categoryId: '3', description: 'Тече кран на кухні' });
         await render(<ClientHomeScreen />);
