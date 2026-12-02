@@ -79,6 +79,18 @@ describe('VolunteerRequestDetailsView', () => {
     expect(screen.getByLabelText('Долучились: 3')).toBeTruthy();
   });
 
+  it('counts everyone who joined, not only the returned avatars', async () => {
+    const participants = Array.from({ length: 10 }, (_, index) => ({
+      id: index + 1,
+      firstName: `Майстер${index + 1}`,
+      avatarUrl: null,
+    }));
+    await renderView({ request: { ...REQUEST, joined: 12, needed: 15, participants } });
+
+    expect(screen.getByText('+7')).toBeTruthy();
+    expect(screen.getByLabelText('Долучились: 12')).toBeTruthy();
+  });
+
   it('joins an open request', async () => {
     const { onJoin } = await renderView();
 

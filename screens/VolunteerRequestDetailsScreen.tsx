@@ -37,13 +37,22 @@ function participantInitials(firstName: string): string {
   return firstName.trim().slice(0, 2).toUpperCase();
 }
 
-function Participants({ participants }: { participants: VolunteerParticipant[] }) {
+function Participants({
+  participants,
+  total,
+}: {
+  participants: VolunteerParticipant[];
+  total: number;
+}) {
   const theme = useTheme();
   const shown = participants.slice(0, MAX_AVATARS);
-  const rest = participants.length - shown.length;
+  const rest = Math.max(total, participants.length) - shown.length;
 
   return (
-    <View style={styles.avatars} accessibilityLabel={`Долучились: ${participants.length}`}>
+    <View
+      style={styles.avatars}
+      accessibilityLabel={`Долучились: ${Math.max(total, participants.length)}`}
+    >
       {shown.map((participant, index) => (
         <View
           key={participant.id}
@@ -140,7 +149,7 @@ export function VolunteerRequestDetailsView({
               {request.participants.length > 0 ? (
                 <View style={{ gap: theme.spacing.md }}>
                   <Text variant="bodyBold">Вже долучились</Text>
-                  <Participants participants={request.participants} />
+                  <Participants participants={request.participants} total={request.joined} />
                 </View>
               ) : null}
 

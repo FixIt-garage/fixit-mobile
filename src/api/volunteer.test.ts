@@ -43,6 +43,10 @@ describe('toVolunteerRequest', () => {
     expect(toVolunteerRequest({ ...RESPONSE, district: null })?.place).toBe('Львів');
   });
 
+  it('keeps an unlimited request without a limit', () => {
+    expect(toVolunteerRequest({ ...RESPONSE, needed: null })?.needed).toBeNull();
+  });
+
   it('skips a request without a date', () => {
     expect(toVolunteerRequest({ ...RESPONSE, event_date: null })).toBeNull();
   });

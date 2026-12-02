@@ -32,7 +32,7 @@ export type VolunteerRequest = {
   eventDate: Date;
   place: string;
   joined: number;
-  needed: number;
+  needed: number | null;
   isJoined: boolean;
 };
 
@@ -54,7 +54,7 @@ export function toVolunteerRequest(response: VolunteerRequestResponse): Voluntee
     eventDate: new Date(response.event_date),
     place: response.district ?? response.city ?? response.address ?? '',
     joined: response.joined,
-    needed: response.needed ?? response.joined,
+    needed: response.needed,
     isJoined: response.is_joined,
   };
 }

@@ -37,3 +37,6 @@ export const LongText: Story = {
     place: 'Сихівський район, вул. Хоткевича',
   },
 };
+export const NoLimit: Story = {
+  args: { joined: 2, needed: null },
+};

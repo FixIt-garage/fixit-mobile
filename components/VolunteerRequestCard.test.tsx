@@ -27,6 +27,13 @@ describe('VolunteerRequestCard', () => {
     expect(screen.getByRole('progressbar').props.accessibilityValue).toMatchObject({ now: 60 });
   });
 
+  it('shows only the joined count when there is no limit', async () => {
+    await render(<VolunteerRequestCard {...request} joined={2} needed={null} />);
+
+    expect(screen.getByText('Долучились: 2')).toBeTruthy();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
   it('calls onPress', async () => {
     const onPress = jest.fn();
     await render(<VolunteerRequestCard {...request} onPress={onPress} />);
@@ -42,5 +49,6 @@ describe('formatMastersCount', () => {
     expect(formatMastersCount(1, 1)).toBe('1 з 1 майстра');
     expect(formatMastersCount(3, 5)).toBe('3 з 5 майстрів');
     expect(formatMastersCount(2, 21)).toBe('2 з 21 майстра');
+    expect(formatMastersCount(2, null)).toBe('Долучились: 2');
   });
 });
