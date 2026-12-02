@@ -1,4 +1,5 @@
 export const ISSUE_TITLE_MAX = 60;
+export const ISSUE_TITLE_FALLBACK = 'Нова заявка';
 
 export type IssueDraft = {
   categoryId: number;
@@ -6,9 +7,14 @@ export type IssueDraft = {
 };
 
 export function issueTitleFromDescription(description: string): string {
-  const firstLine = description.trim().split('\n')[0] ?? '';
+  const text = description.replace(/^[^\p{L}\p{N}«„“"'(]+/u, '');
+  const firstLine = text.split('\n')[0] ?? '';
   const sentence = firstLine.match(/^.*?[.!?…](?=\s|$)/)?.[0] ?? firstLine;
   const title = sentence.replace(/\s+/g, ' ').replace(/[.…]+$/, '').trim();
+
+  if (!title) {
+    return ISSUE_TITLE_FALLBACK;
+  }
 
   if (title.length <= ISSUE_TITLE_MAX) {
     return title;

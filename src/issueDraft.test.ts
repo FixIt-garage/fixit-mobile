@@ -1,4 +1,4 @@
-import { ISSUE_TITLE_MAX, issueTitleFromDescription } from './issueDraft';
+import { ISSUE_TITLE_FALLBACK, ISSUE_TITLE_MAX, issueTitleFromDescription } from './issueDraft';
 
 describe('issueTitleFromDescription', () => {
   it('uses the first sentence without the final dot', () => {
@@ -35,5 +35,23 @@ describe('issueTitleFromDescription', () => {
     expect(title.length).toBeLessThanOrEqual(ISSUE_TITLE_MAX + 1);
     expect(title.endsWith('…')).toBe(true);
     expect(title).toBe('Пральна машина Bosch Serie 4 перестала зливати воду і видає…');
+  });
+
+  it('skips leading punctuation before the first sentence', () => {
+    expect(issueTitleFromDescription('... Пральна машина не зливає воду')).toBe(
+      'Пральна машина не зливає воду',
+    );
+  });
+
+  it('skips leading lines without letters or digits', () => {
+    expect(issueTitleFromDescription('---\n...\nТече змішувач. Дуже сильно')).toBe('Тече змішувач');
+  });
+
+  it('keeps an opening quote', () => {
+    expect(issueTitleFromDescription('... «Бош» не зливає воду')).toBe('«Бош» не зливає воду');
+  });
+
+  it('falls back to a default title when there is no text', () => {
+    expect(issueTitleFromDescription('... !!! ???')).toBe(ISSUE_TITLE_FALLBACK);
   });
 });
