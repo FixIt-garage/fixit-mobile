@@ -37,6 +37,7 @@ export type IssueStatusEvent = {
 };
 
 export type AssignedMaster = {
+  id: number;
   name: string;
   rating: number | null;
 };
@@ -237,5 +238,13 @@ export function useIssues(params: IssuesParams = {}) {
   return useQuery({
     queryKey: ['issues', 'mine', params],
     queryFn: () => fetchIssues(params),
+  });
+}
+
+export function useIssueDetails(issueId: number) {
+  return useQuery({
+    queryKey: ['issues', issueId, 'detail'],
+    queryFn: () => fetchIssueDetails(issueId),
+    enabled: Number.isInteger(issueId) && issueId > 0,
   });
 }
