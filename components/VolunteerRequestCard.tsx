@@ -12,12 +12,15 @@ export type VolunteerRequestCardProps = {
   date: Date;
   place: string;
   joined: number;
-  needed: number;
+  needed: number | null;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 };
 
-export function formatMastersCount(joined: number, needed: number): string {
+export function formatMastersCount(joined: number, needed: number | null): string {
+  if (needed === null) {
+    return `Долучились: ${joined}`;
+  }
   return `${joined} з ${needed} ${pluralUk(needed, 'майстра', 'майстрів', 'майстрів')}`;
 }
 
@@ -34,7 +37,6 @@ export function VolunteerRequestCard({
   const theme = useTheme();
   const when = formatShortDateTime(date);
   const count = formatMastersCount(joined, needed);
-  const progress = needed > 0 ? joined / needed : 0;
 
   return (
     <Card
@@ -71,7 +73,14 @@ export function VolunteerRequestCard({
       </View>
 
       <View style={styles.row}>
-        <ProgressBar value={progress} gradient="org" height={6} style={styles.bar} />
+        {needed !== null ? (
+          <ProgressBar
+            value={needed > 0 ? joined / needed : 0}
+            gradient="org"
+            height={6}
+            style={styles.bar}
+          />
+        ) : null}
         <Text variant="labelMono" color="secondary">
           {count}
         </Text>

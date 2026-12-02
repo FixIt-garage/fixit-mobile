@@ -1,3 +1,4 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
@@ -8,14 +9,22 @@ import MasterProfileScreen from '../screens/MasterProfileScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import SignUpScreen from '../screens/SignUpScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
+import ServiceCenterProfileScreen from '../screens/ServiceCenterProfileScreen';
+import CreateServiceCenterRequestScreen from '../screens/CreateServiceCenterRequestScreen';
 import WhoAreYouScreen from '../screens/WhoAreYouScreen';
 import RequestDetailsPlaceholderScreen from '../screens/RequestDetailsPlaceholderScreen';
+import ReviewScreen from '../screens/ReviewScreen';
+import ReviewThanksScreen from '../screens/ReviewThanksScreen';
+import VolunteerJoinedScreen from '../screens/VolunteerJoinedScreen';
+import VolunteerRequestDetailsScreen from '../screens/VolunteerRequestDetailsScreen';
+import VolunteerRequestsScreen from '../screens/VolunteerRequestsScreen';
 import {
-  ChatsTabScreen,
   HomeTabScreen,
   RequestsTabScreen,
 } from '../screens/MainTabScreens';
 import { useAuth } from '../src/auth/AuthProvider';
+import type { ReviewTarget } from '../src/api/reviews';
+import type { IssueDraft } from '../src/issueDraft';
 import type { MainTabKey } from '../src/mainTabs';
 import type { Role } from '../src/roles';
 import { NavigationTabBar } from './NavigationTabBar';
@@ -31,11 +40,21 @@ export type RootStackParamList = {
 export type MainTabParamList = Record<MainTabKey, undefined>;
 
 export type MainStackParamList = {
-  Tabs: undefined;
-  MasterProfile: { masterId: number };
+  Tabs: NavigatorScreenParams<MainTabParamList> | undefined;
+  MasterProfile: { masterId: number; draft?: IssueDraft };
+  ServiceCenterProfile: { serviceCenterId: number; draftDescription?: string };
   SearchResults: { city: string; categoryId: number; description: string };
+  CreateServiceCenterRequest: {
+    serviceCenterId: number;
+    description?: string;
+  };
   MasterProfileSetup: undefined;
   RequestDetails: { issueId: number; title: string };
+  Review: { issueId: number; title: string; target?: ReviewTarget };
+  ReviewThanks: undefined;
+  VolunteerRequests: undefined;
+  VolunteerRequestDetails: { requestId: number; title: string };
+  VolunteerJoined: { eventDate: string | null; address: string };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -78,7 +97,6 @@ function MainTabs() {
     >
       <Tab.Screen name="home" component={HomeTabScreen} />
       <Tab.Screen name="requests" component={RequestsTabScreen} />
-      <Tab.Screen name="chats" component={ChatsTabScreen} />
       <Tab.Screen name="profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
@@ -89,14 +107,41 @@ function SignedInStack() {
     <MainStack.Navigator screenOptions={{ headerShown: false }}>
       <MainStack.Screen name="Tabs" component={MainTabs} />
       <MainStack.Screen name="MasterProfile" component={MasterProfileScreen} />
+      <MainStack.Screen
+        name="CreateServiceCenterRequest"
+        component={CreateServiceCenterRequestScreen}
+      />
       <MainStack.Screen name="SearchResults" component={SearchResultsScreen} />
       <MainStack.Screen
         name="MasterProfileSetup"
         component={MasterProfileSetupScreen}
       />
       <MainStack.Screen
+        name="ServiceCenterProfile"
+        component={ServiceCenterProfileScreen}
+      />
+      <MainStack.Screen
         name="RequestDetails"
         component={RequestDetailsPlaceholderScreen}
+      />
+      <MainStack.Screen name="Review" component={ReviewScreen} />
+      <MainStack.Screen
+        name="ReviewThanks"
+        component={ReviewThanksScreen}
+        options={{ gestureEnabled: false }}
+      />
+      <MainStack.Screen
+        name="VolunteerRequests"
+        component={VolunteerRequestsScreen}
+      />
+      <MainStack.Screen
+        name="VolunteerRequestDetails"
+        component={VolunteerRequestDetailsScreen}
+      />
+      <MainStack.Screen
+        name="VolunteerJoined"
+        component={VolunteerJoinedScreen}
+        options={{ gestureEnabled: false }}
       />
     </MainStack.Navigator>
   );

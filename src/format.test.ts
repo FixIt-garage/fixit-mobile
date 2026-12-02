@@ -1,4 +1,5 @@
 import {
+  formatLongDateTime,
   formatRating,
   formatReviews,
   formatShortDate,
@@ -45,5 +46,12 @@ describe('pluralUk', () => {
     expect(pluralUk(1, 'майстер', 'майстри', 'майстрів')).toBe('майстер');
     expect(pluralUk(3, 'майстер', 'майстри', 'майстрів')).toBe('майстри');
     expect(pluralUk(5, 'майстер', 'майстри', 'майстрів')).toBe('майстрів');
+  });
+});
+
+describe('formatLongDateTime', () => {
+  it('shows the weekday, day, month and time', () => {
+    expect(formatLongDateTime(new Date(2026, 9, 26, 10, 0))).toBe('Понеділок, 26 жовтня, 10:00');
+    expect(formatLongDateTime(new Date(2026, 11, 13, 9, 5))).toBe('Неділя, 13 грудня, 09:05');
   });
 });

@@ -15,7 +15,13 @@ export function withMock<T>(real: () => Promise<T>, mock: () => T): Promise<T> {
     return real();
   }
 
-  return new Promise((resolve) => {
-    setTimeout(() => resolve(mock()), MOCK_DELAY_MS);
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      try {
+        resolve(mock());
+      } catch (error) {
+        reject(error);
+      }
+    }, MOCK_DELAY_MS);
   });
 }

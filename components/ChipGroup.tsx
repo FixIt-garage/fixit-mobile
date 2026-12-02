@@ -11,6 +11,7 @@ export type ChipOption<T extends string> = {
 type ChipGroupCommonProps<T extends string> = {
   options: readonly ChipOption<T>[];
   layout?: 'scroll' | 'wrap';
+  align?: 'start' | 'center';
   accent?: 'brand' | 'master';
 };
 
@@ -67,7 +68,17 @@ export function ChipGroup<T extends string>(props: ChipGroupProps<T>) {
   });
 
   if (layout === 'wrap') {
-    return <View style={[styles.wrap, { gap: theme.spacing.sm }]}>{chips}</View>;
+    return (
+      <View
+        style={[
+          styles.wrap,
+          { gap: theme.spacing.sm },
+          props.align === 'center' && styles.centered,
+        ]}
+      >
+        {chips}
+      </View>
+    );
   }
 
   return (
@@ -90,5 +101,8 @@ const styles = StyleSheet.create({
   wrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+  },
+  centered: {
+    justifyContent: 'center',
   },
 });

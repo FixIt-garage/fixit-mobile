@@ -47,15 +47,25 @@ import * as TabBarStories from './components/TabBar.stories';
 import * as CardStories from './components/Card.stories';
 import * as MasterCardStories from './components/MasterCard.stories';
 import * as ServiceCardStories from './components/ServiceCard.stories';
+import * as SkeletonCardStories from './components/SkeletonCard.stories';
 import * as RequestCardStories from './components/RequestCard.stories';
 import * as VolunteerRequestCardStories from './components/VolunteerRequestCard.stories';
 import * as ReviewCardStories from './components/ReviewCard.stories';
 import * as ErrorStateStories from './components/ErrorState.stories';
 import * as OfflineScreenStories from './screens/OfflineScreen.stories';
+import * as SearchResultsScreenStories from './screens/SearchResultsScreen.stories';
+import * as ReviewScreenStories from './screens/ReviewScreen.stories';
+import * as ReviewThanksScreenStories from './screens/ReviewThanksScreen.stories';
+import * as VolunteerRequestDetailsScreenStories from './screens/VolunteerRequestDetailsScreen.stories';
+import * as VolunteerJoinedScreenStories from './screens/VolunteerJoinedScreen.stories';
 
 setProjectAnnotations(preview);
 
 const storyFiles = {
+  ReviewScreen: ReviewScreenStories,
+  ReviewThanksScreen: ReviewThanksScreenStories,
+  VolunteerRequestDetailsScreen: VolunteerRequestDetailsScreenStories,
+  VolunteerJoinedScreen: VolunteerJoinedScreenStories,
   Button: ButtonStories,
   IconButton: IconButtonStories,
   Icon: IconStories,
@@ -88,6 +98,8 @@ const storyFiles = {
   Card: CardStories,
   MasterCard: MasterCardStories,
   ServiceCard: ServiceCardStories,
+  SkeletonCard: SkeletonCardStories,
+  SearchResultsScreen: SearchResultsScreenStories,
   RequestCard: RequestCardStories,
   VolunteerRequestCard: VolunteerRequestCardStories,
   ReviewCard: ReviewCardStories,

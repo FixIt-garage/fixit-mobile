@@ -10,11 +10,14 @@ export type NutRatingProps =
       mode: 'display';
       rating: number;
       size?: number;
+      decimalSeparator?: '.' | ',';
     }
   | {
       mode: 'input';
       value: number;
       onChange: (value: number) => void;
+      size?: number;
+      gap?: number;
     };
 
 const SIZE = 64;
@@ -22,11 +25,11 @@ const SIZE = 64;
 const HEXAGON_PATH =
   'M 26.8 4 Q 32 1 37.2 4 L 52.8 13 Q 58 16 58 22 L 58 42 Q 58 48 52.8 51 L 37.2 60 Q 32 63 26.8 60 L 11.2 51 Q 6 48 6 42 L 6 22 Q 6 16 11.2 13 Z';
 
-function Nut({ active }: { active: boolean }) {
+function Nut({ active, size = SIZE }: { active: boolean; size?: number }) {
   const theme = useTheme();
 
   return (
-    <Svg width={SIZE} height={SIZE} viewBox="0 0 64 64">
+    <Svg width={size} height={size} viewBox="0 0 64 64">
       <Path
         d={HEXAGON_PATH}
         fill={active ? theme.colors.rating : theme.colors.bg.subtle}
@@ -46,7 +49,10 @@ export function NutRating(props: NutRatingProps) {
 
   if (props.mode === 'display') {
     const size = props.size ?? SIZE;
-    const label = formatRating(props.rating);
+    const label = formatRating(props.rating).replace(
+      ',',
+      props.decimalSeparator ?? ',',
+    );
 
     return (
       <View
@@ -78,7 +84,7 @@ export function NutRating(props: NutRatingProps) {
 
   return (
     <View
-      style={styles.input}
+      style={[styles.input, props.gap !== undefined && { gap: props.gap }]}
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel="Оцініть роботу"
@@ -110,7 +116,7 @@ export function NutRating(props: NutRatingProps) {
           accessible={false}
           onPress={() => props.onChange(rating)}
         >
-          <Nut active={rating <= props.value} />
+          <Nut active={rating <= props.value} size={props.size} />
         </Pressable>
       ))}
     </View>

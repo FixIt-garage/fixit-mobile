@@ -24,6 +24,21 @@ describe('ServiceCard', () => {
     expect(screen.queryByText('Відчинено до 19:00')).toBeNull();
   });
 
+
+  it('hides address and rating when they are not provided', async () => {
+    await render(<ServiceCard name="ТехноСервіс" rating={null} />);
+
+    expect(screen.getByText('ТехноСервіс')).toBeTruthy();
+    expect(screen.queryByText('4,6')).toBeNull();
+    expect(screen.queryByText('вул. Городоцька, 15')).toBeNull();
+  });
+
+  it('shows closed status when the service center is not open', async () => {
+    await render(<ServiceCard {...service} open={false} />);
+
+    expect(screen.getByText('Відчинено до 19:00')).toBeTruthy();
+  });
+
   it('calls onPress', async () => {
     const onPress = jest.fn();
     await render(<ServiceCard {...service} onPress={onPress} />);
