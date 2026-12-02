@@ -1,5 +1,5 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { apiGet } from '../../api/client';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError, apiGet, apiRequest } from '../../api/client';
 import { withMock } from './mock';
 
 type VolunteerRequestResponse = {
@@ -130,5 +130,217 @@ export function useVolunteerRequests(city: string | null, enabled: boolean) {
       return next < lastPage.total ? next : undefined;
     },
     enabled,
+  });
+}
+
+type VolunteerParticipantResponse = {
+  id: number;
+  first_name: string;
+  avatar_url: string | null;
+};
+
+type VolunteerRequestDetailResponse = VolunteerRequestResponse & {
+  participants: VolunteerParticipantResponse[];
+};
+
+export type VolunteerParticipant = {
+  id: number;
+  firstName: string;
+  avatarUrl: string | null;
+};
+
+export type VolunteerRequestDetail = {
+  id: number;
+  title: string;
+  description: string;
+  organizationName: string;
+  eventDate: Date | null;
+  address: string | null;
+  place: string;
+  joined: number;
+  needed: number | null;
+  isJoined: boolean;
+  isOpen: boolean;
+  participants: VolunteerParticipant[];
+};
+
+export function formatVolunteerPlace(
+  city: string | null,
+  address: string | null,
+  district: string | null,
+): string {
+  const main = [city, address].filter(Boolean).join(', ');
+  if (!main) {
+    return district ?? '';
+  }
+  return district ? `${main} (${district})` : main;
+}
+
+export function toVolunteerRequestDetail(
+  response: VolunteerRequestDetailResponse,
+): VolunteerRequestDetail {
+  return {
+    id: response.id,
+    title: response.title,
+    description: response.description,
+    organizationName: response.organization.name,
+    eventDate: response.event_date ? new Date(response.event_date) : null,
+    address: response.address,
+    place: formatVolunteerPlace(response.city, response.address, response.district),
+    joined: response.joined,
+    needed: response.needed,
+    isJoined: response.is_joined,
+    isOpen: response.status === 'open',
+    participants: response.participants.map((participant) => ({
+      id: participant.id,
+      firstName: participant.first_name,
+      avatarUrl: participant.avatar_url,
+    })),
+  };
+}
+
+export type VolunteerJoinState = 'joined' | 'full' | 'finished' | 'open';
+
+export function volunteerJoinState(request: VolunteerRequestDetail, now = new Date()): VolunteerJoinState {
+  if (request.isJoined) {
+    return 'joined';
+  }
+  if (!request.isOpen || (request.eventDate !== null && request.eventDate < now)) {
+    return 'finished';
+  }
+  if (request.needed !== null && request.joined >= request.needed) {
+    return 'full';
+  }
+  return 'open';
+}
+
+export const MOCK_VOLUNTEER_REQUEST_DETAIL: VolunteerRequestDetail = {
+  id: 7,
+  title: 'Полагодити обігрівачі в притулку',
+  description:
+    'У притулку для тварин не працюють 4 масляні обігрівачі. Потрібно перевірити й полагодити до холодів. Запчастини купує фонд.',
+  organizationName: 'БФ «Тепла хата»',
+  eventDate: new Date(2026, 11, 13, 10, 0),
+  address: 'вул. Хуторівка, 4',
+  place: 'Львів, вул. Хуторівка, 4 (Сихів)',
+  joined: 3,
+  needed: 5,
+  isJoined: false,
+  isOpen: true,
+  participants: [
+    { id: 1, firstName: 'Іван', avatarUrl: null },
+    { id: 2, firstName: 'Олег', avatarUrl: null },
+    { id: 3, firstName: 'Тарас', avatarUrl: null },
+  ],
+};
+
+export function volunteerRequestDetailKey(requestId: number) {
+  return ['volunteer-requests', 'detail', requestId] as const;
+}
+
+export function fetchVolunteerRequestDetail(requestId: number): Promise<VolunteerRequestDetail> {
+  return withMock(
+    async () =>
+      toVolunteerRequestDetail(
+        await apiGet<VolunteerRequestDetailResponse>(`/volunteer-requests/${requestId}`),
+      ),
+    () => ({ ...MOCK_VOLUNTEER_REQUEST_DETAIL, id: requestId }),
+  );
+}
+
+export function useVolunteerRequestDetail(requestId: number) {
+  return useQuery({
+    queryKey: volunteerRequestDetailKey(requestId),
+    queryFn: () => fetchVolunteerRequestDetail(requestId),
+  });
+}
+
+export function joinVolunteerRequest(requestId: number): Promise<VolunteerRequestDetail> {
+  return withMock(
+    async () =>
+      toVolunteerRequestDetail(
+        await apiRequest<VolunteerRequestDetailResponse>(`/volunteer-requests/${requestId}/join`, {
+          method: 'POST',
+        }),
+      ),
+    () => ({
+      ...MOCK_VOLUNTEER_REQUEST_DETAIL,
+      id: requestId,
+      joined: MOCK_VOLUNTEER_REQUEST_DETAIL.joined + 1,
+      isJoined: true,
+    }),
+  );
+}
+
+export function leaveVolunteerRequest(requestId: number): Promise<void> {
+  return withMock(
+    () => apiRequest<void>(`/volunteer-requests/${requestId}/join`, { method: 'DELETE' }),
+    () => undefined,
+  );
+}
+
+function errorDetail(error: unknown): string {
+  if (error instanceof ApiError && error.body && typeof error.body === 'object') {
+    const detail = (error.body as { detail?: unknown }).detail;
+    return typeof detail === 'string' ? detail.toLowerCase() : '';
+  }
+  return '';
+}
+
+export function joinErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.status === 409) {
+    const detail = errorDetail(error);
+    if (detail.includes('full')) {
+      return 'Усі місця вже зайняті.';
+    }
+    if (detail.includes('closed') || detail.includes('happened')) {
+      return 'Набір на цю подію вже завершено.';
+    }
+    if (detail.includes('already joined')) {
+      return 'Ви вже долучились до цього запиту.';
+    }
+  }
+  if (error instanceof ApiError && error.status === 404) {
+    return 'Запит більше не доступний.';
+  }
+  return 'Не вдалося долучитися. Перевірте інтернет і спробуйте ще раз.';
+}
+
+export const LEAVE_ERROR = 'Не вдалося скасувати участь. Спробуйте ще раз.';
+
+function invalidateVolunteerLists(queryClient: ReturnType<typeof useQueryClient>) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['volunteer-requests', 'list'] }),
+    queryClient.invalidateQueries({ queryKey: ['volunteer-requests', 'nearby'] }),
+  ]);
+}
+
+export function useJoinVolunteerRequest(requestId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => joinVolunteerRequest(requestId),
+    onSuccess: (detail) => {
+      queryClient.setQueryData(volunteerRequestDetailKey(requestId), detail);
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && (error.status === 409 || error.status === 404)) {
+        void queryClient.invalidateQueries({ queryKey: volunteerRequestDetailKey(requestId) });
+      }
+    },
+    onSettled: () => invalidateVolunteerLists(queryClient),
+  });
+}
+
+export function useLeaveVolunteerRequest(requestId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => leaveVolunteerRequest(requestId),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: volunteerRequestDetailKey(requestId) }),
+        invalidateVolunteerLists(queryClient),
+      ]),
   });
 }
