@@ -19,7 +19,6 @@ import VolunteerJoinedScreen from '../screens/VolunteerJoinedScreen';
 import VolunteerRequestDetailsScreen from '../screens/VolunteerRequestDetailsScreen';
 import VolunteerRequestsScreen from '../screens/VolunteerRequestsScreen';
 import {
-  ChatsTabScreen,
   HomeTabScreen,
   RequestsTabScreen,
 } from '../screens/MainTabScreens';
@@ -98,7 +97,6 @@ function MainTabs() {
     >
       <Tab.Screen name="home" component={HomeTabScreen} />
       <Tab.Screen name="requests" component={RequestsTabScreen} />
-      <Tab.Screen name="chats" component={ChatsTabScreen} />
       <Tab.Screen name="profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
