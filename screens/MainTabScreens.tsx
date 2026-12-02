@@ -31,10 +31,6 @@ export function RequestsTabScreen() {
   return <TabPlaceholderScreen title="Мої заявки" />;
 }
 
-export function ChatsTabScreen() {
-  return <TabPlaceholderScreen title="Список чатів" />;
-}
-
 export function ProfileTabScreen() {
   const { signOut } = useAuth();
 

@@ -49,7 +49,6 @@ function MainTabsStory() {
     >
       <Tab.Screen name="home" component={OtherTabStory} />
       <Tab.Screen name="requests" component={RequestsScreen} />
-      <Tab.Screen name="chats" component={OtherTabStory} />
       <Tab.Screen name="profile" component={OtherTabStory} />
     </Tab.Navigator>
   );
