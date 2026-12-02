@@ -11,6 +11,7 @@ import {
   type MasterPublic,
   type Review,
 } from '../src/api/masterPublic';
+import { useSendRequestToMaster } from '../src/api/requestToMaster';
 import { formatPrice, formatYears } from '../src/format';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -27,6 +28,7 @@ type Props = NativeStackScreenProps<MainStackParamList, 'MasterProfile'>;
 const HERO_SIDE_PADDING = 16;
 const ACTION_BAR_BOTTOM = 20;
 const EMPTY_VALUE = '—';
+export const SEND_REQUEST_ERROR = 'Не вдалося надіслати заявку. Спробуйте ще раз.';
 
 export type ReviewsState = 'loading' | 'error' | 'ready';
 
@@ -73,6 +75,8 @@ export type MasterProfileViewProps = {
   onBack: () => void;
   onSendRequest?: () => void;
   onAllReviews?: () => void;
+  sending?: boolean;
+  sendError?: string;
 };
 
 function ReviewsBlock({
@@ -137,6 +141,8 @@ export function MasterProfileView({
   onRetryReviews,
   onBack,
   onSendRequest,
+  sending = false,
+  sendError,
   onAllReviews,
 }: MasterProfileViewProps) {
   const theme = useTheme();
@@ -209,9 +215,15 @@ export function MasterProfileView({
             paddingTop: theme.spacing.md,
             paddingHorizontal: theme.layout.screenPadding,
             paddingBottom: Math.max(insets.bottom, ACTION_BAR_BOTTOM),
+            gap: theme.spacing.sm,
           }}
         >
-          <Button label="Надіслати заявку" onPress={onSendRequest} />
+          {sendError ? (
+            <Text variant="bodySmall" color="error" accessibilityRole="alert" style={styles.centerText}>
+              {sendError}
+            </Text>
+          ) : null}
+          <Button label="Надіслати заявку" loading={sending} onPress={onSendRequest} />
         </View>
       ) : null}
     </View>
@@ -219,11 +231,24 @@ export function MasterProfileView({
 }
 
 export default function MasterProfileScreen({ navigation, route }: Props) {
-  const { masterId } = route.params;
+  const { masterId, draft } = route.params;
   const theme = useTheme();
   const masterQuery = useMasterPublic(masterId);
   const reviewsQuery = useMasterReviews(masterId);
+  const sendRequest = useSendRequestToMaster(masterId);
   const goBack = () => navigation.goBack();
+
+  const onSendRequest = draft
+    ? () => {
+        if (sendRequest.isPending) {
+          return;
+        }
+        sendRequest.mutate(draft, {
+          onSuccess: (issue) =>
+            navigation.replace('RequestDetails', { issueId: issue.id, title: issue.title }),
+        });
+      }
+    : undefined;
 
   if (masterQuery.isError) {
     const notFound = masterQuery.error instanceof ApiError && masterQuery.error.status === 404;
@@ -271,6 +296,9 @@ export default function MasterProfileScreen({ navigation, route }: Props) {
       reviewsState={reviewsState}
       onRetryReviews={() => void reviewsQuery.refetch()}
       onBack={goBack}
+      onSendRequest={onSendRequest}
+      sending={sendRequest.isPending}
+      sendError={sendRequest.isError ? SEND_REQUEST_ERROR : undefined}
     />
   );
 }
