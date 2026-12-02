@@ -52,10 +52,14 @@ import * as RequestCardStories from './components/RequestCard.stories';
 import * as VolunteerRequestCardStories from './components/VolunteerRequestCard.stories';
 import * as ReviewCardStories from './components/ReviewCard.stories';
 import * as SearchResultsScreenStories from './screens/SearchResultsScreen.stories';
+import * as ReviewScreenStories from './screens/ReviewScreen.stories';
+import * as ReviewThanksScreenStories from './screens/ReviewThanksScreen.stories';
 
 setProjectAnnotations(preview);
 
 const storyFiles = {
+  ReviewScreen: ReviewScreenStories,
+  ReviewThanksScreen: ReviewThanksScreenStories,
   Button: ButtonStories,
   IconButton: IconButtonStories,
   Icon: IconStories,

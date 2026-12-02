@@ -13,6 +13,8 @@ import ServiceCenterProfileScreen from '../screens/ServiceCenterProfileScreen';
 import CreateServiceCenterRequestScreen from '../screens/CreateServiceCenterRequestScreen';
 import WhoAreYouScreen from '../screens/WhoAreYouScreen';
 import RequestDetailsPlaceholderScreen from '../screens/RequestDetailsPlaceholderScreen';
+import ReviewScreen from '../screens/ReviewScreen';
+import ReviewThanksScreen from '../screens/ReviewThanksScreen';
 import VolunteerRequestDetailsPlaceholderScreen from '../screens/VolunteerRequestDetailsPlaceholderScreen';
 import VolunteerRequestsScreen from '../screens/VolunteerRequestsScreen';
 import {
@@ -21,6 +23,7 @@ import {
   RequestsTabScreen,
 } from '../screens/MainTabScreens';
 import { useAuth } from '../src/auth/AuthProvider';
+import type { ReviewTarget } from '../src/api/reviews';
 import type { MainTabKey } from '../src/mainTabs';
 import type { Role } from '../src/roles';
 import { NavigationTabBar } from './NavigationTabBar';
@@ -46,6 +49,8 @@ export type MainStackParamList = {
   };
   MasterProfileSetup: undefined;
   RequestDetails: { issueId: number; title: string };
+  Review: { issueId: number; title: string; target?: ReviewTarget };
+  ReviewThanks: undefined;
   VolunteerRequests: undefined;
   VolunteerRequestDetails: { requestId: number; title: string };
 };
@@ -117,6 +122,12 @@ function SignedInStack() {
       <MainStack.Screen
         name="RequestDetails"
         component={RequestDetailsPlaceholderScreen}
+      />
+      <MainStack.Screen name="Review" component={ReviewScreen} />
+      <MainStack.Screen
+        name="ReviewThanks"
+        component={ReviewThanksScreen}
+        options={{ gestureEnabled: false }}
       />
       <MainStack.Screen
         name="VolunteerRequests"

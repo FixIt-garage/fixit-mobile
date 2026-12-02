@@ -296,7 +296,7 @@ describe('RequestDetailsPlaceholderScreen', () => {
     },
   );
 
-  it('shows the completed timeline without an unavailable rating action', async () => {
+  it('shows the completed timeline and opens the review', async () => {
 
     mockedUseIssueDetails.mockReturnValue({
       data: {
@@ -329,8 +329,40 @@ describe('RequestDetailsPlaceholderScreen', () => {
     expect(screen.getByText('В роботі')).toBeTruthy();
     expect(screen.getByText('Виконана')).toBeTruthy();
 
-    expect(screen.queryByText('Оцінити роботу')).toBeNull();
-    expect(mockNavigate).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByText('Оцінити роботу'));
+
+    expect(mockNavigate).toHaveBeenCalledWith('Review', {
+      issueId: 1024,
+      title: 'Пральна машина не зливає воду',
+      target: undefined,
+    });
+  });
+
+  it('passes the real review target to the review form', async () => {
+    mockedUseIssueDetails.mockReturnValue({
+      data: {
+        ...mockIssue,
+        status: 'done',
+        assignee_company_id: null,
+        review_target: { kind: 'service_center', name: 'ТехноСервіс' },
+      },
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    } as unknown as ReturnType<typeof useIssueDetails>);
+
+    await render(
+      <RequestDetailsScreen navigation={navigation} route={route} />,
+      { wrapper: Wrapper },
+    );
+
+    await fireEvent.press(screen.getByText('Оцінити роботу'));
+
+    expect(mockNavigate).toHaveBeenCalledWith('Review', {
+      issueId: 1024,
+      title: 'Пральна машина не зливає воду',
+      target: { kind: 'service_center', name: 'ТехноСервіс' },
+    });
   });
 
 });
