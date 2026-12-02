@@ -99,6 +99,7 @@ describe('fetchIssueDetails', () => {
   it('loads issue details from the API', async () => {
     const mockDetail: IssueDetail = {
       ...MOCK_ISSUE_DETAILS[MOCK_ISSUES[0].id],
+      assignee_master_id: 12,
       assigned_master: {
         name: 'Тестовий Майстер',
         rating: 4.8,
@@ -111,6 +112,7 @@ describe('fetchIssueDetails', () => {
 
     expect(apiGet).toHaveBeenCalledWith(`/issues/${MOCK_ISSUES[0].id}`);
     expect(result).toEqual(mockDetail);
+    expect(result.assignee_master_id).toBe(12);
     expect(result.assigned_master?.name).toBe('Тестовий Майстер');
   });
 });
@@ -141,8 +143,8 @@ describe('mock mode', () => {
     const result = await fetchIssueDetails(issueId);
 
     expect(result).toEqual(MOCK_ISSUE_DETAILS[issueId]);
-    expect(result.timeline).toHaveLength(1);
-    expect(result.assigned_master).toBeNull();
+    expect(result.timeline).toHaveLength(4);
+    expect(result.assigned_master?.name).toBe('Андрій Мельник');
     expect(apiGet).not.toHaveBeenCalled();
   });
 

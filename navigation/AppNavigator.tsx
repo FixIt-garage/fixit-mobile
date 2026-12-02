@@ -1,3 +1,4 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
@@ -35,7 +36,7 @@ export type RootStackParamList = {
 export type MainTabParamList = Record<MainTabKey, undefined>;
 
 export type MainStackParamList = {
-  Tabs: undefined;
+  Tabs: NavigatorScreenParams<MainTabParamList> | undefined;
   MasterProfile: { masterId: number };
   ServiceCenterProfile: { serviceCenterId: number; draftDescription?: string };
   SearchResults: { city: string; categoryId: number; description: string };

@@ -166,6 +166,7 @@ export function useMasterPublic(masterId: number) {
   return useQuery({
     queryKey: ['masters', masterId, 'public'],
     queryFn: () => fetchMasterPublic(masterId),
+    enabled: Number.isInteger(masterId) && masterId > 0,
   });
 }
 
