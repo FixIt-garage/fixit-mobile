@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { MOCK_CATEGORIES } from '../src/api/categories';
 import { MOCK_PROFILE } from '../src/api/profile';
-import { loadRequestDraft, saveRequestDraft } from '../src/requestDraft';
+import { clearRequestDraft, loadRequestDraft, saveRequestDraft } from '../src/requestDraft';
 import ClientHomeScreen from './ClientHomeScreen';
 
 const mockNavigate = jest.fn();
@@ -164,5 +164,27 @@ describe('ClientHomeScreen', () => {
 
         expect(screen.queryByDisplayValue('Тече кран на кухні')).toBeNull();
         expect(await loadRequestDraft(7)).toMatchObject({ description: 'Тече кран на кухні' });
+    });
+
+    it('resets the open form once the request is sent from another screen', async () => {
+        await saveRequestDraft(7, { city: 'Львів', categoryId: '3', description: 'Тече кран на кухні' });
+        const first = await render(<ClientHomeScreen />);
+        await screen.findByDisplayValue('Тече кран на кухні');
+
+        // Заявку створили на екрані майстра чи сервісного центру, головна лишилась під ним
+        await act(async () => {
+            await clearRequestDraft(7);
+        });
+
+        expect(screen.queryByDisplayValue('Тече кран на кухні')).toBeNull();
+        expect(await loadRequestDraft(7)).toBeNull();
+
+        // Перезапуск: надіслана чернетка не повертається
+        await first.unmount();
+        await render(<ClientHomeScreen />);
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(screen.getByLabelText('Що зламалося?').props.value).toBe('');
     });
 });

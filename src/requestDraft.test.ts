@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   clearRequestDraft,
   loadRequestDraft,
+  onRequestDraftCleared,
   requestDraftKey,
   saveRequestDraft,
 } from './requestDraft';
@@ -62,5 +63,17 @@ describe('request draft', () => {
       JSON.stringify({ city: 1 }),
     );
     await expect(loadRequestDraft(ANNA)).resolves.toBeNull();
+  });
+
+  it('tells the open home screen that the draft was cleared', async () => {
+    const listener = jest.fn();
+    const unsubscribe = onRequestDraftCleared(listener);
+
+    await clearRequestDraft(ANNA);
+    expect(listener).toHaveBeenCalledWith(ANNA);
+
+    unsubscribe();
+    await clearRequestDraft(BOHDAN);
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

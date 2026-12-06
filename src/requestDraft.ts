@@ -59,11 +59,26 @@ export async function saveRequestDraft(userId: number, draft: RequestDraft) {
   }
 }
 
-/** Для екрана створення заявки: викликати після успішного `POST /issues`. */
+// Хто хоче знати, що чернетку видалили. Головна (08) лишається відкритою під іншими
+// екранами, тож після надсилання заявки їй треба скинути форму, інакше вона знову
+// запише ті самі значення у сховище.
+type DraftClearedListener = (userId: number) => void;
+const draftClearedListeners = new Set<DraftClearedListener>();
+
+export function onRequestDraftCleared(listener: DraftClearedListener) {
+  draftClearedListeners.add(listener);
+  return () => {
+    draftClearedListeners.delete(listener);
+  };
+}
+
+/** Викликати лише після успішного `POST /issues`: заявку вже створено, чернетка більше не потрібна. */
 export async function clearRequestDraft(userId: number) {
   try {
     await AsyncStorage.removeItem(requestDraftKey(userId));
   } catch {
     // Нічого страшного: стара чернетка просто підставиться наступного разу
+  } finally {
+    draftClearedListeners.forEach((listener) => listener(userId));
   }
 }

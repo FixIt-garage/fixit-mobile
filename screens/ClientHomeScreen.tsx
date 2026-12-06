@@ -22,6 +22,7 @@ import { useMyProfile } from '../src/api/profile';
 import { greeting } from '../src/greeting';
 import {
   loadRequestDraft,
+  onRequestDraftCleared,
   saveRequestDraft,
   type RequestDraft,
 } from '../src/requestDraft';
@@ -281,6 +282,18 @@ export default function ClientHomeScreen() {
     };
   }, [userId]);
 
+  // Заявку надіслали з іншого екрана, а головна весь цей час лишалася відкритою:
+  // створюємо форму заново (новий key), щоб вона не записала надіслані значення ще раз.
+  const [formKey, setFormKey] = useState(0);
+  useEffect(() => {
+    if (userId === null) return;
+    return onRequestDraftCleared((clearedUserId) => {
+      if (clearedUserId !== userId) return;
+      setDraft(null);
+      setFormKey((key) => key + 1);
+    });
+  }, [userId]);
+
   const handleDraftChange = useCallback(
     (next: RequestDraft) => {
       if (userId !== null) void saveRequestDraft(userId, next);
@@ -290,6 +303,7 @@ export default function ClientHomeScreen() {
 
   return (
     <ClientHomeView
+      key={formKey}
       firstName={firstName}
       lastName={lastName}
       initialCity={profileQuery.data?.city}

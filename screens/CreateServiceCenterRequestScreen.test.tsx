@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react-native';
 
 import { createIssue } from '../src/api/issues';
+import { loadRequestDraft, saveRequestDraft } from '../src/requestDraft';
 import { MOCK_SERVICE_CENTER } from '../src/api/serviceCenters';
 import CreateServiceCenterRequestScreen from './CreateServiceCenterRequestScreen';
 
@@ -27,6 +28,10 @@ jest.mock('../src/api/serviceCenters', () => {
 jest.mock('../src/api/issues', () => ({
   ...jest.requireActual('../src/api/issues'),
   createIssue: jest.fn(),
+}));
+
+jest.mock('../src/auth/AuthProvider', () => ({
+  useAuth: () => ({ state: { status: 'signedIn', user: { id: 7 } } }),
 }));
 
 const mockCreateIssue = jest.mocked(createIssue);
@@ -164,5 +169,41 @@ describe('CreateServiceCenterRequestScreen', () => {
     ).toBeTruthy();
 
     expect(navigation.replace).not.toHaveBeenCalled();
+  });
+
+  describe('request draft from the home screen', () => {
+    const homeDraft = { city: 'Львів', categoryId: '3', description: 'Розбитий екран' };
+
+    async function submit() {
+      await renderScreen();
+      await fillForm();
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: 'Надіслати заявку' }).props
+            .accessibilityState.disabled,
+        ).toBe(false),
+      );
+      await fireEvent.press(screen.getByRole('button', { name: 'Надіслати заявку' }));
+    }
+
+    it('removes the draft once the request is created', async () => {
+      await saveRequestDraft(7, homeDraft);
+      mockCreateIssue.mockResolvedValueOnce({ id: 501, title: 'Ремонт смартфона' } as never);
+
+      await submit();
+
+      await waitFor(() => expect(navigation.replace).toHaveBeenCalled());
+      await waitFor(async () => expect(await loadRequestDraft(7)).toBeNull());
+    });
+
+    it('keeps the draft when sending fails', async () => {
+      await saveRequestDraft(7, homeDraft);
+      mockCreateIssue.mockRejectedValueOnce(new TypeError('Network request failed'));
+
+      await submit();
+
+      expect(await screen.findByText(/Не вдалося надіслати заявку/)).toBeTruthy();
+      expect(await loadRequestDraft(7)).toEqual(homeDraft);
+    });
   });
 });
