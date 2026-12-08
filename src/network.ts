@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
 import { onlineManager, type QueryClient } from '@tanstack/react-query';
 
@@ -12,22 +13,60 @@ export function isOffline(
   return state.isConnected === false || state.isInternetReachable === false;
 }
 
+// Одна перевірка мережі на всіх: на повернення з фону підписані і onlineManager,
+// і офлайн-екран, тож не робимо двох однакових запитів до системи одночасно.
+let pendingRefresh: Promise<NetInfoState> | null = null;
+
+function refreshNetworkState() {
+  pendingRefresh ??= NetInfo.refresh().finally(() => {
+    pendingRefresh = null;
+  });
+  return pendingRefresh;
+}
+
+/**
+ * Підписка на стан мережі: події NetInfo плюс свіжа перевірка, коли застосунок
+ * повертається з фону. На iOS NetInfo може не надіслати подію, якщо телефон
+ * перемкнувся на іншу Wi‑Fi, поки застосунок був у фоні, і тоді офлайн-екран
+ * лишився б висіти до ручного «Спробувати ще раз».
+ */
+export function subscribeToNetwork(listener: (state: NetInfoState) => void) {
+  let subscribed = true;
+  const unsubscribeNetInfo = NetInfo.addEventListener(listener);
+  const appState = AppState.addEventListener('change', (status) => {
+    if (status !== 'active') return;
+    refreshNetworkState()
+      .then((state) => {
+        if (subscribed) listener(state);
+      })
+      .catch(() => {
+        // Не вдалося перевірити — лишаємо попередній стан, кнопка Retry працює як і раніше
+      });
+  });
+
+  return () => {
+    subscribed = false;
+    unsubscribeNetInfo();
+    appState.remove();
+  };
+}
+
 /**
  * Передає TanStack Query стан мережі з NetInfo: без інтернету запити стають на паузу,
  * а коли з'єднання повертається — автоматично продовжуються.
  */
 export function connectQueryOnlineManager() {
   onlineManager.setEventListener((setOnline) =>
-    NetInfo.addEventListener((state) => setOnline(!isOffline(state))),
+    subscribeToNetwork((state) => setOnline(!isOffline(state))),
   );
 }
 
-/** `true`, поки немає з'єднання. Оновлюється, щойно змінюється стан мережі. */
+/** `true`, поки немає з'єднання. Оновлюється, щойно змінюється стан мережі або застосунок повертається з фону. */
 export function useIsOffline() {
   const [offline, setOffline] = useState(false);
 
   useEffect(
-    () => NetInfo.addEventListener((state) => setOffline(isOffline(state))),
+    () => subscribeToNetwork((state) => setOffline(isOffline(state))),
     [],
   );
 

@@ -4,7 +4,13 @@ import {
   QueryObserver,
   onlineManager,
 } from '@tanstack/react-query';
-import { isOffline, retryConnection } from './network';
+import { AppState, type AppStateStatus } from 'react-native';
+import {
+  connectQueryOnlineManager,
+  isOffline,
+  retryConnection,
+  subscribeToNetwork,
+} from './network';
 
 const refresh = NetInfo.refresh as jest.Mock;
 
@@ -84,3 +90,65 @@ async function waitFor(condition: () => boolean) {
   }
   throw new Error('condition was not met');
 }
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe('returning from the background', () => {
+  let emitAppState: (status: AppStateStatus) => void;
+  const removeAppStateListener = jest.fn();
+
+  beforeEach(() => {
+    refresh.mockReset();
+    removeAppStateListener.mockReset();
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, handler) => {
+      emitAppState = handler as (status: AppStateStatus) => void;
+      return { remove: removeAppStateListener } as never;
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    onlineManager.setOnline(true);
+  });
+
+  it('checks the network again when the app becomes active', async () => {
+    refresh.mockResolvedValue(online);
+    const listener = jest.fn();
+    const unsubscribe = subscribeToNetwork(listener);
+
+    emitAppState('background');
+    expect(refresh).not.toHaveBeenCalled();
+
+    emitAppState('active');
+    await flush();
+    expect(listener).toHaveBeenCalledWith(online);
+
+    unsubscribe();
+    expect(removeAppStateListener).toHaveBeenCalled();
+  });
+
+  it('ignores a check that finishes after unsubscribing', async () => {
+    let finish: (state: typeof online) => void = () => undefined;
+    refresh.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const listener = jest.fn();
+    const unsubscribe = subscribeToNetwork(listener);
+
+    emitAppState('active');
+    unsubscribe();
+    finish(online);
+    await flush();
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('puts React Query back online without a NetInfo event', async () => {
+    refresh.mockResolvedValue(online);
+    connectQueryOnlineManager();
+    onlineManager.setOnline(false);
+
+    emitAppState('active');
+    await flush();
+
+    expect(onlineManager.isOnline()).toBe(true);
+  });
+});
