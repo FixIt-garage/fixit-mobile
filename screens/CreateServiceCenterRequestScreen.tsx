@@ -14,6 +14,7 @@ import { Text } from '../components/Text';
 import type { MainStackParamList } from '../navigation/AppNavigator';
 import { createIssue } from '../src/api/issues';
 import { useServiceCenter } from '../src/api/serviceCenters';
+import { useClearRequestDraft } from '../src/useClearRequestDraft';
 import { useTheme } from '../src/theme';
 
 type Props = NativeStackScreenProps<
@@ -27,6 +28,7 @@ export default function CreateServiceCenterRequestScreen({
 }: Props) {
   const theme = useTheme();
   const queryClient = useQueryClient();
+  const clearDraft = useClearRequestDraft();
 
   const { serviceCenterId, description: draftDescription } = route.params;
   const centerQuery = useServiceCenter(serviceCenterId);
@@ -40,6 +42,11 @@ export default function CreateServiceCenterRequestScreen({
   const createMutation = useMutation({
     mutationFn: createIssue,
     onSuccess: async (issue) => {
+      // Заявку створено: видаляємо чернетку з головної, щоб її не надіслали вдруге.
+      // Чекаємо на видалення до переходу: якщо закрити застосунок на екрані заявки,
+      // чернетка вже не повернеться. Помилок clearDraft не кидає, тож збій сховища
+      // не покаже «Не вдалося надіслати заявку» для вже створеної заявки.
+      await clearDraft();
       await queryClient.invalidateQueries({ queryKey: ['issues'] });
 
       navigation.replace('RequestDetails', {

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -11,7 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import type { MainStackParamList } from '../navigation/AppNavigator';
@@ -20,6 +20,12 @@ import { useAuth } from '../src/auth/AuthProvider';
 import { useCategories, type Category } from '../src/api/categories';
 import { useMyProfile } from '../src/api/profile';
 import { greeting } from '../src/greeting';
+import {
+  loadRequestDraft,
+  onRequestDraftCleared,
+  saveRequestDraft,
+  type RequestDraft,
+} from '../src/requestDraft';
 import { BottomSheet, BOTTOM_SHEET_RADIUS } from '../components/BottomSheet';
 import { Button } from '../components/Button';
 import { ChipGroup } from '../components/ChipGroup';
@@ -59,6 +65,10 @@ export type ClientHomeViewProps = {
   categoriesState: CategoriesState;
   onRetryCategories: () => void;
   onSearch: (search: ClientHomeSearch) => void;
+  /** Збережена чернетка: підставляється в поля, яких людина ще не торкалася */
+  draft?: RequestDraft | null;
+  /** Викликається на кожну зміну форми, щоб зберегти чернетку */
+  onDraftChange?: (draft: RequestDraft) => void;
 };
 
 export function ClientHomeView({
@@ -68,6 +78,8 @@ export function ClientHomeView({
   categoriesState,
   onRetryCategories,
   onSearch,
+  draft,
+  onDraftChange,
 }: ClientHomeViewProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -83,6 +95,38 @@ export function ClientHomeView({
       setValue('city', initialCity);
     }
   }, [initialCity, getValues, getFieldState, setValue]);
+
+  // Чернетка приходить зі сховища із затримкою: не перезаписуємо те, що людина вже ввела
+  useEffect(() => {
+    if (!draft) return;
+    (['city', 'categoryId', 'description'] as const).forEach((field) => {
+      if (draft[field] && !getFieldState(field).isDirty) {
+        setValue(field, draft[field]);
+      }
+    });
+  }, [draft, getFieldState, setValue]);
+
+  // Зберігаємо чернетку лише після того, як людина щось змінила сама: автопідставлене місто
+  // чи відновлена чернетка не перезаписують сховище. Саму дію людини фіксуємо в onChange,
+  // а не через isDirty: якщо людина стерла відновлений опис, форма знову дорівнює початковим
+  // значенням, isDirty стає false — але чернетку все одно треба оновити (тобто видалити).
+  const watched = useWatch({ control });
+  const userEdited = useRef(false);
+  const byUser =
+    <T,>(onChange: (value: T) => void) =>
+    (value: T) => {
+      userEdited.current = true;
+      onChange(value);
+    };
+
+  useEffect(() => {
+    if (!userEdited.current || !onDraftChange) return;
+    onDraftChange({
+      city: watched.city ?? '',
+      categoryId: watched.categoryId ?? '',
+      description: watched.description ?? '',
+    });
+  }, [watched.city, watched.categoryId, watched.description, onDraftChange]);
 
   const submit = handleSubmit((values) => {
     onSearch({
@@ -131,7 +175,7 @@ export function ClientHomeView({
                     placeholder="Ваше місто"
                     textContentType="addressCity"
                     value={field.value}
-                    onChangeText={field.onChange}
+                    onChangeText={byUser(field.onChange)}
                     onBlur={field.onBlur}
                     error={fieldState.error?.message}
                   />
@@ -169,7 +213,7 @@ export function ClientHomeView({
                           label: category.name,
                         }))}
                         value={field.value || null}
-                        onChange={field.onChange}
+                        onChange={byUser(field.onChange)}
                       />
                     )}
                   />
@@ -190,7 +234,7 @@ export function ClientHomeView({
                     placeholder="Наприклад: пральна машина Bosch не зливає воду"
                     maxLength={DESCRIPTION_MAX}
                     value={field.value}
-                    onChangeText={field.onChange}
+                    onChangeText={byUser(field.onChange)}
                     onBlur={field.onBlur}
                     error={fieldState.error?.message}
                   />
@@ -221,8 +265,45 @@ export default function ClientHomeScreen() {
       : 'ready';
   const topCategories = (categoriesQuery.data ?? []).filter((category) => category.parentId === null);
 
+  // Чернетка належить акаунту: інша людина на цьому телефоні її не побачить.
+  // Видаляється вона лише після створення заявки (POST /issues), а не після пошуку:
+  // пошук ще нічого не надсилає на сервер.
+  const userId = state.status === 'signedIn' ? state.user.id : null;
+  const [draft, setDraft] = useState<RequestDraft | null>(null);
+
+  useEffect(() => {
+    if (userId === null) return;
+    let active = true;
+    void loadRequestDraft(userId).then((saved) => {
+      if (active) setDraft(saved);
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  // Заявку надіслали з іншого екрана, а головна весь цей час лишалася відкритою:
+  // створюємо форму заново (новий key), щоб вона не записала надіслані значення ще раз.
+  const [formKey, setFormKey] = useState(0);
+  useEffect(() => {
+    if (userId === null) return;
+    return onRequestDraftCleared((clearedUserId) => {
+      if (clearedUserId !== userId) return;
+      setDraft(null);
+      setFormKey((key) => key + 1);
+    });
+  }, [userId]);
+
+  const handleDraftChange = useCallback(
+    (next: RequestDraft) => {
+      if (userId !== null) void saveRequestDraft(userId, next);
+    },
+    [userId],
+  );
+
   return (
     <ClientHomeView
+      key={formKey}
       firstName={firstName}
       lastName={lastName}
       initialCity={profileQuery.data?.city}
@@ -230,6 +311,8 @@ export default function ClientHomeScreen() {
       categoriesState={categoriesState}
       onRetryCategories={() => void categoriesQuery.refetch()}
       onSearch={(search) => navigation.navigate('SearchResults', search)}
+      draft={draft}
+      onDraftChange={handleDraftChange}
     />
   );
 }
