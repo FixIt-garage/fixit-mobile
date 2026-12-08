@@ -42,8 +42,11 @@ export default function CreateServiceCenterRequestScreen({
   const createMutation = useMutation({
     mutationFn: createIssue,
     onSuccess: async (issue) => {
-      // Заявку створено: видаляємо чернетку з головної, щоб її не надіслали вдруге
-      void clearDraft();
+      // Заявку створено: видаляємо чернетку з головної, щоб її не надіслали вдруге.
+      // Чекаємо на видалення до переходу: якщо закрити застосунок на екрані заявки,
+      // чернетка вже не повернеться. Помилок clearDraft не кидає, тож збій сховища
+      // не покаже «Не вдалося надіслати заявку» для вже створеної заявки.
+      await clearDraft();
       await queryClient.invalidateQueries({ queryKey: ['issues'] });
 
       navigation.replace('RequestDetails', {

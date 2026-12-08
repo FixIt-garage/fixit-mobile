@@ -1,5 +1,7 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -204,6 +206,48 @@ describe('CreateServiceCenterRequestScreen', () => {
 
       expect(await screen.findByText(/Не вдалося надіслати заявку/)).toBeTruthy();
       expect(await loadRequestDraft(7)).toEqual(homeDraft);
+    });
+  
+    it('opens the request only after the draft is really removed', async () => {
+      await saveRequestDraft(7, homeDraft);
+      mockCreateIssue.mockResolvedValueOnce({ id: 501, title: 'Ремонт смартфона' } as never);
+      const removeItem = AsyncStorage.removeItem;
+      let finishRemoving = () => {};
+      const spy = jest.spyOn(AsyncStorage, 'removeItem').mockImplementationOnce(
+        (key) =>
+          new Promise<void>((resolve) => {
+            finishRemoving = () => void removeItem(key).then(() => resolve());
+          }),
+      );
+
+      await submit();
+      await waitFor(() => expect(spy).toHaveBeenCalled());
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      // Видалення ще триває: деталі заявки не відкриваємо
+      expect(navigation.replace).not.toHaveBeenCalled();
+
+      await act(async () => {
+        finishRemoving();
+      });
+      await waitFor(() => expect(navigation.replace).toHaveBeenCalled());
+      expect(await loadRequestDraft(7)).toBeNull();
+      spy.mockRestore();
+    });
+
+    it('does not show a send error when only the phone storage fails', async () => {
+      await saveRequestDraft(7, homeDraft);
+      mockCreateIssue.mockResolvedValueOnce({ id: 501, title: 'Ремонт смартфона' } as never);
+      const spy = jest
+        .spyOn(AsyncStorage, 'removeItem')
+        .mockRejectedValueOnce(new Error('disk full'));
+
+      await submit();
+
+      await waitFor(() => expect(navigation.replace).toHaveBeenCalled());
+      expect(screen.queryByText(/Не вдалося надіслати заявку/)).toBeNull();
+      spy.mockRestore();
     });
   });
 });

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
@@ -29,6 +30,10 @@ describe('useSendRequestToMaster', () => {
     mockCreateIssue.mockReset();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('removes the home draft once the request is created', async () => {
     await saveRequestDraft(7, homeDraft);
     mockCreateIssue.mockResolvedValueOnce({ id: 501, title: 'Пральна машина' } as never);
@@ -51,5 +56,51 @@ describe('useSendRequestToMaster', () => {
     });
 
     expect(await loadRequestDraft(7)).toEqual(homeDraft);
+  });
+
+  it('opens the request only after the draft is really removed', async () => {
+    await saveRequestDraft(7, homeDraft);
+    mockCreateIssue.mockResolvedValueOnce({ id: 501, title: 'Пральна машина' } as never);
+    const removeItem = AsyncStorage.removeItem;
+    let finishRemoving = () => {};
+    jest.spyOn(AsyncStorage, 'removeItem').mockImplementationOnce(
+      (key) =>
+        new Promise<void>((resolve) => {
+          finishRemoving = () => void removeItem(key).then(() => resolve());
+        }),
+    );
+    const openRequest = jest.fn();
+    const { result } = await renderHook(() => useSendRequestToMaster(12), { wrapper });
+
+    await act(async () => {
+      result.current.mutate(searchDraft, { onSuccess: openRequest });
+    });
+    await waitFor(() => expect(AsyncStorage.removeItem).toHaveBeenCalled());
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    // Видалення ще триває: екран заявки не відкриваємо
+    expect(openRequest).not.toHaveBeenCalled();
+
+    await act(async () => {
+      finishRemoving();
+    });
+    await waitFor(() => expect(openRequest).toHaveBeenCalled());
+    expect(await loadRequestDraft(7)).toBeNull();
+  });
+
+  it('still opens the created request if the phone storage fails', async () => {
+    await saveRequestDraft(7, homeDraft);
+    mockCreateIssue.mockResolvedValueOnce({ id: 501, title: 'Пральна машина' } as never);
+    jest.spyOn(AsyncStorage, 'removeItem').mockRejectedValueOnce(new Error('disk full'));
+    const openRequest = jest.fn();
+    const { result } = await renderHook(() => useSendRequestToMaster(12), { wrapper });
+
+    await act(async () => {
+      result.current.mutate(searchDraft, { onSuccess: openRequest });
+    });
+
+    await waitFor(() => expect(openRequest).toHaveBeenCalled());
+    expect(result.current.isError).toBe(false);
   });
 });

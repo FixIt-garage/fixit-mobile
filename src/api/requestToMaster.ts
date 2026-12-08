@@ -18,10 +18,13 @@ export function useSendRequestToMaster(masterId: number) {
 
   return useMutation({
     mutationFn: (draft: IssueDraft) => createIssue(buildMasterRequest(draft, masterId)),
-    onSuccess: () => {
+    // React Query чекає на цей onSuccess, і лише потім викликає onSuccess із mutate()
+    // (перехід на екран заявки). Тож деталі відкриваються тоді, коли чернетку вже видалено.
+    onSuccess: async () => {
       // Заявку створено, тож чернетка з головної більше не потрібна:
       // інакше після перезапуску вона підставиться знову і її можна надіслати вдруге.
-      void clearDraft();
+      // clearDraft не кидає помилок: збій локального сховища не має виглядати як збій надсилання.
+      await clearDraft();
       void queryClient.invalidateQueries({ queryKey: ['issues'] });
     },
   });
