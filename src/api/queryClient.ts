@@ -1,5 +1,8 @@
 import { QueryClient } from '@tanstack/react-query';
 import { ApiError } from '../../api/client';
+import { connectQueryFocusManager } from './queryFocus';
+
+connectQueryFocusManager();
 
 export const queryClient = new QueryClient({
   defaultOptions: {
