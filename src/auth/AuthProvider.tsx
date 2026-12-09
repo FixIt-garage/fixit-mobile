@@ -9,7 +9,7 @@ export type AuthState =
   | { status: 'signedOut' }
   | { status: 'signedIn'; user: User };
 
-type AuthContextValue = {
+export type AuthContextValue = {
   state: AuthState;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: RegisterInput) => Promise<void>;
@@ -77,4 +77,18 @@ export function useAuth(): AuthContextValue {
     throw new Error('useAuth must be used inside AuthProvider');
   }
   return context;
+}
+
+export function AuthContextProvider({
+  value,
+  children,
+}: {
+  value: AuthContextValue;
+  children: ReactNode;
+}) {
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
 }

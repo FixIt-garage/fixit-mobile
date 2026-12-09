@@ -1,3 +1,4 @@
+import { useAuth } from '../src/auth/AuthProvider';
 import {
   ActivityIndicator,
   Linking,
@@ -20,6 +21,7 @@ import type { MainStackParamList } from '../navigation/AppNavigator';
 import { useCategories } from '../src/api/categories';
 import {
   useIssueDetails,
+  useUpdateIssueStatus,
   type BackendIssueStatus,
 } from '../src/api/issues';
 import { useMasterPublic } from '../src/api/masterPublic';
@@ -77,6 +79,12 @@ export default function RequestDetailsPlaceholderScreen({
   const insets = useSafeAreaInsets();
   const { issueId, title: initialTitle } = route.params;
 
+  const { state } = useAuth();
+
+  const isMaster =
+    state.status === 'signedIn' && state.user.role === 'master';
+
+  const updateStatusMutation = useUpdateIssueStatus(issueId);
   const issueQuery = useIssueDetails(issueId);
   const categoriesQuery = useCategories();
 
@@ -389,6 +397,28 @@ export default function RequestDetailsPlaceholderScreen({
             </Text>
           ) : null}
         </Card>
+
+          {isMaster && issue.status === 'accepted' ? (
+          <Button
+            label="Почати роботу"
+            loading={updateStatusMutation.isPending}
+            onPress={() => updateStatusMutation.mutate('start')}
+          />
+        ) : null}
+
+        {isMaster && issue.status === 'in_progress' ? (
+          <Button
+            label="Завершити роботу"
+            loading={updateStatusMutation.isPending}
+            onPress={() => updateStatusMutation.mutate('complete')}
+          />
+        ) : null}
+
+        {isMaster && updateStatusMutation.isError ? (
+          <Text variant="caption" color="error">
+            Не вдалося оновити статус. Спробуй ще раз.
+          </Text>
+        ) : null}
 
         {issue.status === 'done' ? (
           <Button
