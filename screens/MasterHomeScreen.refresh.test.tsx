@@ -1,5 +1,5 @@
-import { Text } from 'react-native';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AppState, Text, type AppStateStatus } from 'react-native';
+import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { act, render, screen } from '@testing-library/react-native';
@@ -67,10 +67,11 @@ function ProfileTab() {
   return <Text>Профіль</Text>;
 }
 
-async function renderMasterTabs() {
-  const queryClient = new QueryClient({
+async function renderMasterTabs(
+  queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-  });
+  }),
+) {
   const navigation = createNavigationContainerRef<Tabs>();
   await render(
     <QueryClientProvider client={queryClient}>
@@ -141,5 +142,56 @@ describe('MasterHomeScreen keeps incoming requests fresh', () => {
       jest.advanceTimersByTime(INCOMING_REQUESTS_POLL_MS * 3);
     });
     expect(requestCalls()).toBe(2);
+  });
+});
+
+describe('MasterHomeScreen with the app query client', () => {
+  beforeEach(() => {
+    apiGet.mockReset();
+    serveRequestsAfterFirstLoad();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    focusManager.setFocused(undefined);
+  });
+
+  it('shows a new request after the app returns from the background on the same tab', async () => {
+    // Слухаємо AppState до того, як застосунковий queryClient підключить до нього focusManager.
+    const appStateListeners: ((status: AppStateStatus) => void)[] = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((type, listener) => {
+      if (type === 'change') {
+        appStateListeners.push(listener as (status: AppStateStatus) => void);
+      }
+      return { remove: jest.fn() } as ReturnType<typeof AppState.addEventListener>;
+    });
+    const { queryClient } =
+      jest.requireActual<typeof import('../src/api/queryClient')>('../src/api/queryClient');
+    const emitAppState = async (status: AppStateStatus) => {
+      await act(async () => appStateListeners.forEach((listener) => listener(status)));
+    };
+
+    jest.useFakeTimers();
+    try {
+      await renderMasterTabs(queryClient);
+      expect(
+        await screen.findByText('Щойно клієнт надішле вам заявку, вона зʼявиться тут.'),
+      ).toBeTruthy();
+      expect(requestCalls()).toBe(1);
+
+      // У фоні головна не опитує сервер, навіть коли минає 30 секунд.
+      await emitAppState('background');
+      await act(async () => {
+        jest.advanceTimersByTime(INCOMING_REQUESTS_POLL_MS * 2);
+      });
+      expect(requestCalls()).toBe(1);
+
+      // Майстер повертається в застосунок на ту саму вкладку.
+      await emitAppState('active');
+      expect(await screen.findByText('Не працює бойлер')).toBeTruthy();
+      expect(requestCalls()).toBe(2);
+    } finally {
+      queryClient.clear();
+    }
   });
 });
