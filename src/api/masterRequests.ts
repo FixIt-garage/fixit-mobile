@@ -140,13 +140,25 @@ export function useAcceptedRequests(userId: number | undefined) {
   });
 }
 
-export function useIncomingRequests(userId: number | undefined) {
+// Push-сповіщень поки немає, тож відкрита головна майстра сама перевіряє нові заявки.
+export const INCOMING_REQUESTS_POLL_MS = 30_000;
+
+/**
+ * `poll`: поки екран відкритий, оновлювати список кожні 30 секунд. Коли застосунок у фоні,
+ * TanStack Query пропускає ці оновлення.
+ */
+export function useIncomingRequests(
+  userId: number | undefined,
+  { poll = false }: { poll?: boolean } = {},
+) {
   return useQuery({
     queryKey: incomingRequestsKey(userId),
     queryFn: fetchIncomingRequests,
     enabled: userId !== undefined,
+    refetchInterval: poll ? INCOMING_REQUESTS_POLL_MS : false,
   });
 }
+
 function updateMockRequestDecision(
   issueId: number,
   decision: RequestDecision,

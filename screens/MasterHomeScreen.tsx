@@ -1,12 +1,14 @@
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
+import { useQueryClient } from '@tanstack/react-query';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { MainStackParamList } from '../navigation/AppNavigator';
 import { useAuth } from '../src/auth/AuthProvider';
 import { useCategories, type Category } from '../src/api/categories';
 import { useMyMasterProfile } from '../src/api/masterProfile';
 import {
+  incomingRequestsKey,
   useFailedDecisionIds,
   useIncomingRequests,
   usePendingDecisionIds,
@@ -14,10 +16,15 @@ import {
   visibleRequests,
   type MasterRequest,
 } from '../src/api/masterRequests';
-import { useNearbyVolunteerRequests, type VolunteerRequest } from '../src/api/volunteer';
+import {
+  nearbyVolunteerRequestsKey,
+  useNearbyVolunteerRequests,
+  type VolunteerRequest,
+} from '../src/api/volunteer';
 import { pluralUk } from '../src/format';
 import { timeGreeting } from '../src/greeting';
 import { useTheme } from '../src/theme';
+import { useRefreshOnFocus } from '../src/useRefreshOnFocus';
 import { BottomSheet, BOTTOM_SHEET_RADIUS } from '../components/BottomSheet';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -306,16 +313,25 @@ export default function MasterHomeScreen() {
   const user = state.status === 'signedIn' ? state.user : null;
   const userId = user?.id;
   const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList>>();
+  const queryClient = useQueryClient();
+  const isFocused = useIsFocused();
 
   const masterQuery = useMyMasterProfile(userId, userId !== undefined);
   const categoriesQuery = useCategories();
-  const requestsQuery = useIncomingRequests(userId);
+  const requestsQuery = useIncomingRequests(userId, { poll: isFocused });
   const respond = useRespondToRequest(userId);
   const pendingIds = usePendingDecisionIds(userId);
   const failedIds = useFailedDecisionIds(userId);
   const showVolunteer = masterQuery.data?.isVolunteer === true;
   const city = masterQuery.data?.city ?? null;
   const volunteerQuery = useNearbyVolunteerRequests(userId, city, showVolunteer);
+
+  // Нова заявка має зʼявитися, щойно майстер повертається на головну з іншої вкладки.
+  // invalidateQueries оновлює лише ті запити, що зараз увімкнені на екрані.
+  useRefreshOnFocus(() => {
+    void queryClient.invalidateQueries({ queryKey: incomingRequestsKey(userId) });
+    void queryClient.invalidateQueries({ queryKey: nearbyVolunteerRequestsKey(userId) });
+  });
 
   return (
     <MasterHomeView

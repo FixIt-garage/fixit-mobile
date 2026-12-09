@@ -104,13 +104,17 @@ export function fetchVolunteerRequests(
   );
 }
 
+export function nearbyVolunteerRequestsKey(userId: number | undefined) {
+  return ['volunteer-requests', 'nearby', userId] as const;
+}
+
 export function useNearbyVolunteerRequests(
   userId: number | undefined,
   city: string | null,
   enabled: boolean,
 ) {
   return useQuery({
-    queryKey: ['volunteer-requests', 'nearby', userId, city],
+    queryKey: [...nearbyVolunteerRequestsKey(userId), city],
     queryFn: () => fetchVolunteerRequests(city, NEARBY_VOLUNTEER_LIMIT),
     enabled: enabled && userId !== undefined && Boolean(city),
   });
