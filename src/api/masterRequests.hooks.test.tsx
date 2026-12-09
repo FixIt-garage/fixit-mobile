@@ -153,6 +153,67 @@ describe('accepted requests mock lifecycle', () => {
   });
 });
 
+describe('fetchAcceptedRequests API', () => {
+  it('fetches one list and keeps accepted and in-progress requests', async () => {
+    const originalMockMode = isMockMode();
+    setMockMode(false);
+    apiGet.mockReset();
+
+    apiGet.mockResolvedValueOnce([
+      {
+        id: 1,
+        title: 'Прийнята заявка',
+        status: 'accepted',
+        client_first_name: 'Ірина',
+        district: 'Сихів',
+        time_ago: '10 хв тому',
+        created_at: '2026-11-27T10:00:00Z',
+      },
+      {
+        id: 2,
+        title: 'Заявка в роботі',
+        status: 'in_progress',
+        client_first_name: 'Олег',
+        district: 'Центр',
+        time_ago: '5 хв тому',
+        created_at: '2026-11-27T11:00:00Z',
+      },
+      {
+        id: 3,
+        title: 'Нова заявка',
+        status: 'sent',
+        client_first_name: 'Марія',
+        district: 'Личаків',
+        time_ago: '2 хв тому',
+        created_at: '2026-11-27T12:00:00Z',
+      },
+      {
+        id: 4,
+        title: 'Завершена заявка',
+        status: 'done',
+        client_first_name: 'Петро',
+        district: 'Франківський',
+        time_ago: '1 хв тому',
+        created_at: '2026-11-27T13:00:00Z',
+      },
+    ] as never);
+
+    try {
+      const requests = await fetchAcceptedRequests();
+
+      expect(apiGet).toHaveBeenCalledTimes(1);
+      expect(apiGet).toHaveBeenCalledWith('/masters/me/requests');
+      expect(requests.map((request) => [request.id, request.status])).toEqual([
+        [2, 'in_progress'],
+        [1, 'accepted'],
+      ]);
+    } finally {
+      setMockMode(originalMockMode);
+      apiGet.mockReset();
+    }
+  });
+});
+
 describe('useRespondToRequest', () => {
   beforeEach(() => {
     apiGet.mockReset();

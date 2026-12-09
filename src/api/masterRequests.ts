@@ -99,21 +99,15 @@ export function acceptedRequestsKey(userId: number | undefined) {
 
 export function fetchAcceptedRequests(): Promise<MasterRequest[]> {
   return withMock(
-    async () => {
-      const [accepted, inProgress] = await Promise.all([
-        apiGet<MasterRequestResponse[]>('/masters/me/requests?status=accepted'),
-        apiGet<MasterRequestResponse[]>(
-          '/masters/me/requests?status=in_progress',
-        ),
-      ]);
-
-      return [...accepted, ...inProgress]
-        .map(toMasterRequest)
-        .sort(
-          (a, b) =>
-            b.createdAt.getTime() - a.createdAt.getTime() || b.id - a.id,
-        );
-    },
+    async () =>
+      sortNewestFirst(
+        (await apiGet<MasterRequestResponse[]>('/masters/me/requests'))
+          .filter(
+            (request) =>
+              request.status === 'accepted' || request.status === 'in_progress',
+          )
+          .map(toMasterRequest),
+      ),
     () =>
       sortNewestFirst(
         MOCK_MASTER_REQUESTS.flatMap((request) => {
