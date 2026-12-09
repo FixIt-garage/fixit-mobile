@@ -7,6 +7,10 @@ import { NavigationContainer } from '@react-navigation/native';
 
 import RequestDetailsPlaceholderScreen from './RequestDetailsPlaceholderScreen';
 import { setMockMode } from '../src/api/mock';
+import {
+  AuthContextProvider,
+  type AuthContextValue,
+} from '../src/auth/AuthProvider';
 
 type ScreenProps = ComponentProps<typeof RequestDetailsPlaceholderScreen>;
 
@@ -23,6 +27,25 @@ const navigation = {
   navigate: action('navigate'),
 } as unknown as ScreenProps['navigation'];
 
+const masterAuthValue: AuthContextValue = {
+  state: {
+    status: 'signedIn',
+    user: {
+      id: 12,
+      email: 'master@example.com',
+      firstName: 'Андрій',
+      lastName: 'Мельник',
+      phone: null,
+      address: null,
+      role: 'master',
+      isActive: true,
+    },
+  },
+  signIn: async () => {},
+  signUp: async () => {},
+  signOut: async () => {},
+};
+
 const meta: Meta<typeof RequestDetailsPlaceholderScreen> = {
   title: 'Screens/Request Details',
   component: RequestDetailsPlaceholderScreen,
@@ -31,13 +54,15 @@ const meta: Meta<typeof RequestDetailsPlaceholderScreen> = {
       setMockMode(true);
 
       return (
-        <SafeAreaProvider>
-          <NavigationContainer>
-            <QueryClientProvider client={queryClient}>
-              <Story />
-            </QueryClientProvider>
-          </NavigationContainer>
-        </SafeAreaProvider>
+        <AuthContextProvider value={masterAuthValue}>
+          <SafeAreaProvider>
+            <NavigationContainer>
+              <QueryClientProvider client={queryClient}>
+                <Story />
+              </QueryClientProvider>
+            </NavigationContainer>
+          </SafeAreaProvider>
+        </AuthContextProvider>
       );
     },
   ],

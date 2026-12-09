@@ -14,7 +14,9 @@ const METRICS = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 
-function props(overrides: Partial<MasterHomeViewProps> = {}): MasterHomeViewProps {
+function props(
+  overrides: Partial<MasterHomeViewProps> = {},
+): MasterHomeViewProps {
   return {
     firstName: 'Андрій',
     now: new Date(2026, 10, 27, 9, 0),
@@ -63,10 +65,9 @@ describe('MasterHomeView', () => {
   it('shows each request with the client, district and time', async () => {
     await renderView();
 
-    expect(screen.getByText('Пральна машина не зливає воду')).toBeTruthy();
+    expect(screen.getByText('Тече змішувач у ванній')).toBeTruthy();
     expect(screen.getByText('Олександр · Сихів · 10 хв тому')).toBeTruthy();
     expect(screen.getByText('Марія · Центр · 1 год тому')).toBeTruthy();
-    expect(screen.getAllByText('Побутова техніка')).toHaveLength(2);
   });
 
   it('accepts and declines a request', async () => {
@@ -75,19 +76,26 @@ describe('MasterHomeView', () => {
     await fireEvent.press(screen.getAllByText('Прийняти')[0]);
     await fireEvent.press(screen.getAllByText('Відхилити')[1]);
 
-    expect(viewProps.onAccept).toHaveBeenCalledWith(41);
-    expect(viewProps.onDecline).toHaveBeenCalledWith(42);
+    expect(viewProps.onAccept).toHaveBeenCalledWith(3);
+    expect(viewProps.onDecline).toHaveBeenCalledWith(4);
   });
 
   it('shows the empty state', async () => {
     await renderView({ requests: [] });
 
-    expect(screen.getByRole('header', { name: 'Нових заявок немає' })).toBeTruthy();
-    expect(screen.getByText('Щойно клієнт надішле вам заявку, вона зʼявиться тут.')).toBeTruthy();
+    expect(
+      screen.getByRole('header', { name: 'Нових заявок немає' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('Щойно клієнт надішле вам заявку, вона зʼявиться тут.'),
+    ).toBeTruthy();
   });
 
   it('retries after a loading error', async () => {
-    const viewProps = await renderView({ requests: [], requestsState: 'error' });
+    const viewProps = await renderView({
+      requests: [],
+      requestsState: 'error',
+    });
 
     await fireEvent.press(screen.getByText('Не вдалося завантажити заявки'));
     await fireEvent.press(screen.getAllByText('Спробувати ще раз')[0]);
@@ -96,10 +104,10 @@ describe('MasterHomeView', () => {
   });
 
   it('shows a failed decision on its own request', async () => {
-    await renderView({ failedRequestIds: [41] });
+    await renderView({ failedRequestIds: [3] });
 
     expect(screen.getAllByText(RESPOND_ERROR)).toHaveLength(1);
-    expect(screen.getByText('Пральна машина не зливає воду')).toBeTruthy();
+    expect(screen.getByText('Тече змішувач у ванній')).toBeTruthy();
   });
 
   it('shows nearby volunteer requests to a volunteer', async () => {
@@ -118,10 +126,16 @@ describe('MasterHomeView', () => {
 
   it('asks for a city instead of showing requests from everywhere', async () => {
     const onFillCity = jest.fn();
-    await renderView({ volunteerNeedsCity: true, volunteerRequests: [], onFillCity });
+    await renderView({
+      volunteerNeedsCity: true,
+      volunteerRequests: [],
+      onFillCity,
+    });
 
     expect(
-      screen.getByText('Вкажіть місто в профілі, щоб бачити волонтерські запити поруч.'),
+      screen.getByText(
+        'Вкажіть місто в профілі, щоб бачити волонтерські запити поруч.',
+      ),
     ).toBeTruthy();
     expect(screen.queryByText('Полагодити обігрівачі в притулку')).toBeNull();
 
@@ -145,7 +159,9 @@ describe('MasterHomeView', () => {
 
     await fireEvent.press(screen.getByText('Полагодити обігрівачі в притулку'));
 
-    expect(onOpenVolunteerRequest).toHaveBeenCalledWith(MOCK_VOLUNTEER_REQUESTS[0]);
+    expect(onOpenVolunteerRequest).toHaveBeenCalledWith(
+      MOCK_VOLUNTEER_REQUESTS[0],
+    );
   });
 
   it('hides the "Усі" button when the city is missing', async () => {

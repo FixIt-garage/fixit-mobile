@@ -11,9 +11,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import RequestDetailsScreen from './RequestDetailsPlaceholderScreen';
 import { useCategories } from '../src/api/categories';
-import { useIssueDetails } from '../src/api/issues';
+import { useIssueDetails, useUpdateIssueStatus } from '../src/api/issues';
 import { useMasterPublic } from '../src/api/masterPublic';
 import { ThemeProvider } from '../src/theme';
+import { AuthContextProvider } from '../src/auth/AuthProvider';
+import type { User } from '../src/auth/api';
 
 jest.mock('../src/api/categories', () => ({
   useCategories: jest.fn(),
@@ -21,6 +23,7 @@ jest.mock('../src/api/categories', () => ({
 
 jest.mock('../src/api/issues', () => ({
   useIssueDetails: jest.fn(),
+  useUpdateIssueStatus: jest.fn(),
 }));
 
 jest.mock('../src/api/masterPublic', () => ({
@@ -29,6 +32,7 @@ jest.mock('../src/api/masterPublic', () => ({
 
 const mockedUseCategories = jest.mocked(useCategories);
 const mockedUseIssueDetails = jest.mocked(useIssueDetails);
+const mockedUseUpdateIssueStatus = jest.mocked(useUpdateIssueStatus);
 const mockedUseMasterPublic = jest.mocked(useMasterPublic);
 
 const mockNavigate = jest.fn();
@@ -71,6 +75,30 @@ const queryClient = new QueryClient({
   },
 });
 
+const mockClientUser: User = {
+  id: 1,
+  email: 'client@test.com',
+  firstName: 'Тест',
+  lastName: 'Клієнт',
+  phone: null,
+  address: null,
+  role: 'client',
+  isActive: true,
+};
+
+const mockMasterUser: User = {
+  id: 12,
+  email: 'master@test.com',
+  firstName: 'Андрій',
+  lastName: 'Мельник',
+  phone: null,
+  address: null,
+  role: 'master',
+  isActive: true,
+};
+
+let mockAuthUser: User = mockClientUser;
+
 function Wrapper({ children }: PropsWithChildren) {
   return (
     <QueryClientProvider client={queryClient}>
@@ -80,7 +108,18 @@ function Wrapper({ children }: PropsWithChildren) {
           insets: { top: 0, right: 0, bottom: 0, left: 0 },
         }}
       >
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <AuthContextProvider
+            value={{
+              state: { status: 'signedIn', user: mockAuthUser },
+              signIn: async () => {},
+              signUp: async () => {},
+              signOut: async () => {},
+            }}
+          >
+            {children}
+          </AuthContextProvider>
+        </ThemeProvider>
       </SafeAreaProvider>
     </QueryClientProvider>
   );
@@ -155,9 +194,17 @@ const route = {
 } as never;
 
 describe('RequestDetailsPlaceholderScreen', () => {
+  const mockMutate = jest.fn();
   beforeEach(() => {
     queryClient.clear();
     jest.clearAllMocks();
+    mockAuthUser = mockClientUser;
+
+    mockedUseUpdateIssueStatus.mockReturnValue({
+      isPending: false,
+      isError: false,
+      mutate: mockMutate,
+    } as unknown as ReturnType<typeof useUpdateIssueStatus>);
     jest.spyOn(Linking, 'openURL').mockResolvedValue('' as never);
 
     mockedUseCategories.mockReturnValue({
@@ -281,9 +328,7 @@ describe('RequestDetailsPlaceholderScreen', () => {
         { wrapper: Wrapper },
       );
 
-      expect(screen.getAllByText(/\d{2}:\d{2}/)).toHaveLength(
-        expectedEvents,
-      );
+      expect(screen.getAllByText(/\d{2}:\d{2}/)).toHaveLength(expectedEvents);
 
       expect(screen.getByText('Надіслана')).toBeTruthy();
       expect(screen.getByText('Прийнята майстром')).toBeTruthy();
@@ -291,13 +336,65 @@ describe('RequestDetailsPlaceholderScreen', () => {
       expect(screen.getByText('Виконана')).toBeTruthy();
 
       expect(screen.queryByText('Написати майстру')).toBeNull();
+      expect(screen.queryByText('Почати роботу')).toBeNull();
+      expect(screen.queryByText('Завершити роботу')).toBeNull();
       expect(screen.queryByText('Оцінити роботу')).toBeNull();
       expect(mockNavigate).not.toHaveBeenCalled();
     },
   );
 
-  it('shows the completed timeline and opens the review', async () => {
+  it('allows master to start an accepted request', async () => {
+    mockAuthUser = mockMasterUser;
 
+    mockedUseIssueDetails.mockReturnValue({
+      data: { ...mockIssue, status: 'accepted' },
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    } as unknown as ReturnType<typeof useIssueDetails>);
+
+    await render(
+      <RequestDetailsScreen navigation={navigation} route={route} />,
+      { wrapper: Wrapper },
+    );
+
+    fireEvent.press(screen.getByText('Почати роботу'));
+
+    expect(mockMutate).toHaveBeenCalledWith('start');
+  });
+
+  it('allows master to complete an in-progress request', async () => {
+    mockAuthUser = mockMasterUser;
+
+    await render(
+      <RequestDetailsScreen navigation={navigation} route={route} />,
+      { wrapper: Wrapper },
+    );
+
+    fireEvent.press(screen.getByText('Завершити роботу'));
+
+    expect(mockMutate).toHaveBeenCalledWith('complete');
+  });
+
+  it('does not show review action to master after completion', async () => {
+    mockAuthUser = mockMasterUser;
+
+    mockedUseIssueDetails.mockReturnValue({
+      data: { ...mockIssue, status: 'done' },
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    } as unknown as ReturnType<typeof useIssueDetails>);
+
+    await render(
+      <RequestDetailsScreen navigation={navigation} route={route} />,
+      { wrapper: Wrapper },
+    );
+
+    expect(screen.queryByText('Оцінити роботу')).toBeNull();
+  });
+
+  it('shows the completed timeline and opens the review', async () => {
     mockedUseIssueDetails.mockReturnValue({
       data: {
         ...mockIssue,
@@ -364,5 +461,4 @@ describe('RequestDetailsPlaceholderScreen', () => {
       target: { kind: 'service_center', name: 'ТехноСервіс' },
     });
   });
-
 });

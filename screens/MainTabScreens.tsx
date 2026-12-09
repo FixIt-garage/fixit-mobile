@@ -3,6 +3,7 @@ import { useAuth } from '../src/auth/AuthProvider';
 import TabPlaceholderScreen from './TabPlaceholderScreen';
 import ClientHomeScreen from './ClientHomeScreen';
 import MasterHomeScreen from './MasterHomeScreen';
+import MasterRequestsScreen from './MasterRequestsScreen';
 import RequestsScreen from './RequestsScreen';
 
 export function HomeTabScreen() {
@@ -26,6 +27,10 @@ export function RequestsTabScreen() {
 
   if (role === 'client') {
     return <RequestsScreen />;
+  }
+
+  if (role === 'master') {
+    return <MasterRequestsScreen />;
   }
 
   return <TabPlaceholderScreen title="Мої заявки" />;

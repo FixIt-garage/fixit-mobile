@@ -1,5 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
-import { apiGet, apiRequest } from '../../api/client';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  apiGet,
+  apiRequest,
+  getAuthSessionGeneration,
+} from '../../api/client';
 import { withMock, isMockMode } from './mock';
 import type { ReviewTarget } from './reviews';
 
@@ -30,6 +34,66 @@ export type CreateIssueInput = {
   assignee_master_id?: number;
   assignee_company_id?: number;
 };
+
+export type IssueWorkAction = 'start' | 'complete';
+
+export async function startIssue(issueId: number): Promise<void> {
+  return withMock(
+    async () => {
+      await apiRequest<unknown>(`/issues/${issueId}/start`, {
+        method: 'POST',
+      });
+    },
+    () => updateMockIssueStatus(issueId, 'in_progress'),
+  );
+}
+
+export async function completeIssue(issueId: number): Promise<void> {
+  return withMock(
+    async () => {
+      await apiRequest<unknown>(`/issues/${issueId}/complete`, {
+        method: 'POST',
+      });
+    },
+    () => updateMockIssueStatus(issueId, 'done'),
+  );
+}
+
+export function useUpdateIssueStatus(issueId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (action: IssueWorkAction) =>
+      action === 'start'
+        ? startIssue(issueId)
+        : completeIssue(issueId),
+
+    onMutate: () => ({
+      generation: getAuthSessionGeneration(),
+    }),
+
+    onSuccess: (_data, _action, context) => {
+      if (
+        !context ||
+        context.generation !== getAuthSessionGeneration()
+      ) {
+        return;
+      }
+
+      void queryClient.invalidateQueries({
+        queryKey: ['issues', issueId, 'detail'],
+      });
+
+      void queryClient.invalidateQueries({
+        queryKey: ['issues'],
+      });
+
+      void queryClient.invalidateQueries({
+        queryKey: ['masters', 'me', 'requests'],
+      });
+    },
+  });
+}
 
 export type IssueStatusEvent = {
   id: number;
@@ -108,7 +172,7 @@ export const MOCK_ISSUES: Issue[] = [
     category_id: 3,
     address: null,
     district: null,
-    status: 'accepted',
+    status: 'sent',
     owner_id: 1,
     assignee_master_id: null,
     assignee_company_id: null,
@@ -205,6 +269,45 @@ export const MOCK_ISSUE_DETAILS: Record<number, IssueDetail> = {
     ]),
   ),
 };
+
+function updateMockIssueStatus(
+  issueId: number,
+  newStatus: BackendIssueStatus,
+): void {
+  const issue = MOCK_ISSUES.find((item) => item.id === issueId);
+  const issueDetail = MOCK_ISSUE_DETAILS[issueId];
+
+  if (!issue || !issueDetail) {
+    throw new Error(`Mock issue ${issueId} not found`);
+  }
+
+  const expectedStatus =
+    newStatus === 'in_progress' ? 'accepted' : 'in_progress';
+
+  if (issue.status !== expectedStatus) {
+    throw new Error(
+      `Cannot change issue status from ${issue.status} to ${newStatus}`,
+    );
+  }
+
+  const now = new Date().toISOString();
+
+  issue.status = newStatus;
+  issue.updated_at = now;
+
+  issueDetail.status = newStatus;
+  issueDetail.updated_at = now;
+  issueDetail.timeline = [
+    ...issueDetail.timeline,
+    {
+      id:
+        Math.max(0, ...issueDetail.timeline.map((event) => event.id)) + 1,
+      status: newStatus,
+      created_at: now,
+      actor_id: issue.assignee_master_id ?? 12,
+    },
+  ];
+}
 
 function getMockCounts(issues: Issue[]): IssueCounts {
   return {
