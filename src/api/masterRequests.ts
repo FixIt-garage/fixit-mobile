@@ -1,4 +1,9 @@
-import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { apiGet, apiRequest, getAuthSessionGeneration } from '../../api/client';
 import type { BackendIssueStatus } from '../../components/StatusChip';
 import { withMock } from './mock';
@@ -18,7 +23,7 @@ type MasterRequestResponse = {
 export type MasterRequest = {
   id: number;
   title: string;
-   status: BackendIssueStatus;
+  status: BackendIssueStatus;
   clientFirstName: string;
   district: string | null;
   timeAgo: string;
@@ -28,7 +33,9 @@ export type MasterRequest = {
 
 export type RequestDecision = 'accept' | 'decline';
 
-export function toMasterRequest(response: MasterRequestResponse): MasterRequest {
+export function toMasterRequest(
+  response: MasterRequestResponse,
+): MasterRequest {
   return {
     id: response.id,
     title: response.title,
@@ -77,9 +84,11 @@ export function sortNewestFirst(requests: MasterRequest[]): MasterRequest[] {
 export function fetchIncomingRequests(): Promise<MasterRequest[]> {
   return withMock(
     async () =>
-      (await apiGet<MasterRequestResponse[]>('/masters/me/requests?status=sent')).map(
-        toMasterRequest,
-      ),
+      (
+        await apiGet<MasterRequestResponse[]>(
+          '/masters/me/requests?status=sent',
+        )
+      ).map(toMasterRequest),
     () => MOCK_MASTER_REQUESTS.filter((request) => request.status === 'sent'),
   );
 }
@@ -93,7 +102,9 @@ export function fetchAcceptedRequests(): Promise<MasterRequest[]> {
     async () => {
       const [accepted, inProgress] = await Promise.all([
         apiGet<MasterRequestResponse[]>('/masters/me/requests?status=accepted'),
-        apiGet<MasterRequestResponse[]>('/masters/me/requests?status=in_progress'),
+        apiGet<MasterRequestResponse[]>(
+          '/masters/me/requests?status=in_progress',
+        ),
       ]);
 
       return [...accepted, ...inProgress]
@@ -105,11 +116,18 @@ export function fetchAcceptedRequests(): Promise<MasterRequest[]> {
     },
     () =>
       sortNewestFirst(
-        MOCK_MASTER_REQUESTS.filter(
-          (request) =>
-            request.status === 'accepted' ||
-            request.status === 'in_progress',
-        ),
+        MOCK_MASTER_REQUESTS.flatMap((request) => {
+          const issue = MOCK_ISSUES.find((item) => item.id === request.id);
+
+          if (
+            !issue ||
+            (issue.status !== 'accepted' && issue.status !== 'in_progress')
+          ) {
+            return [];
+          }
+
+          return [{ ...request, status: issue.status }];
+        }),
       ),
   );
 }
@@ -133,9 +151,7 @@ function updateMockRequestDecision(
   issueId: number,
   decision: RequestDecision,
 ): void {
-  const request = MOCK_MASTER_REQUESTS.find(
-    (item) => item.id === issueId,
-  );
+  const request = MOCK_MASTER_REQUESTS.find((item) => item.id === issueId);
   const issue = MOCK_ISSUES.find((item) => item.id === issueId);
   const issueDetail = MOCK_ISSUE_DETAILS[issueId];
 
@@ -169,8 +185,7 @@ function updateMockRequestDecision(
   issueDetail.timeline = [
     ...issueDetail.timeline,
     {
-      id:
-        Math.max(0, ...issueDetail.timeline.map((event) => event.id)) + 1,
+      id: Math.max(0, ...issueDetail.timeline.map((event) => event.id)) + 1,
       status: newStatus,
       created_at: now,
       actor_id: 12,
@@ -201,8 +216,13 @@ export function useRespondToRequest(userId: number | undefined) {
 
   return useMutation({
     mutationKey: respondMutationKey(userId),
-    mutationFn: ({ issueId, decision }: { issueId: number; decision: RequestDecision }) =>
-      respondToRequest(issueId, decision),
+    mutationFn: ({
+      issueId,
+      decision,
+    }: {
+      issueId: number;
+      decision: RequestDecision;
+    }) => respondToRequest(issueId, decision),
     onMutate: async ({ issueId }) => {
       const key = incomingRequestsKey(userId);
       const generation = getAuthSessionGeneration();
@@ -226,7 +246,10 @@ export function useRespondToRequest(userId: number | undefined) {
       );
     },
     onError: (_error, _variables, context) => {
-      if (!context?.removed || context.generation !== getAuthSessionGeneration()) {
+      if (
+        !context?.removed ||
+        context.generation !== getAuthSessionGeneration()
+      ) {
         return;
       }
       const removed = context.removed;
@@ -253,18 +276,23 @@ export function useRespondToRequest(userId: number | undefined) {
 export function usePendingDecisionIds(userId: number | undefined): number[] {
   return useMutationState({
     filters: { mutationKey: respondMutationKey(userId), status: 'pending' },
-    select: (mutation) => (mutation.state.variables as { issueId: number } | undefined)?.issueId,
+    select: (mutation) =>
+      (mutation.state.variables as { issueId: number } | undefined)?.issueId,
   }).filter((issueId): issueId is number => issueId !== undefined);
 }
 
 export function useFailedDecisionIds(userId: number | undefined): number[] {
   return useMutationState({
     filters: { mutationKey: respondMutationKey(userId), status: 'error' },
-    select: (mutation) => (mutation.state.variables as { issueId: number } | undefined)?.issueId,
+    select: (mutation) =>
+      (mutation.state.variables as { issueId: number } | undefined)?.issueId,
   }).filter((issueId): issueId is number => issueId !== undefined);
 }
 
-export function visibleRequests(requests: MasterRequest[], pendingIds: number[]): MasterRequest[] {
+export function visibleRequests(
+  requests: MasterRequest[],
+  pendingIds: number[],
+): MasterRequest[] {
   return pendingIds.length === 0
     ? requests
     : requests.filter((request) => !pendingIds.includes(request.id));

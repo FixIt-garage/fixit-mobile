@@ -49,7 +49,9 @@ function getInitials(name: string) {
     .join('');
 }
 
-function normalizeRating(value: number | string | null | undefined): number | null {
+function normalizeRating(
+  value: number | string | null | undefined,
+): number | null {
   if (value === null || value === undefined || value === '') {
     return null;
   }
@@ -81,8 +83,7 @@ export default function RequestDetailsPlaceholderScreen({
 
   const { state } = useAuth();
 
-  const isMaster =
-    state.status === 'signedIn' && state.user.role === 'master';
+  const isMaster = state.status === 'signedIn' && state.user.role === 'master';
 
   const updateStatusMutation = useUpdateIssueStatus(issueId);
   const issueQuery = useIssueDetails(issueId);
@@ -131,10 +132,7 @@ export default function RequestDetailsPlaceholderScreen({
   if (issueQuery.isError || !issue) {
     return (
       <View
-        style={[
-          styles.screen,
-          { backgroundColor: theme.colors.bg.screen },
-        ]}
+        style={[styles.screen, { backgroundColor: theme.colors.bg.screen }]}
       >
         <View style={[styles.header, { paddingTop: insets.top }]}>
           <View style={styles.headerRow}>
@@ -171,9 +169,10 @@ export default function RequestDetailsPlaceholderScreen({
 
   const masterName = master
     ? `${master.firstName} ${master.lastName}`
-    : assignedMaster?.name ?? 'Майстер';
+    : (assignedMaster?.name ?? 'Майстер');
 
-  const masterRating = master?.rating ?? normalizeRating(assignedMaster?.rating);
+  const masterRating =
+    master?.rating ?? normalizeRating(assignedMaster?.rating);
   const masterPhone = master?.phone ?? null;
 
   const masterCardContent = assignedMaster ? (
@@ -193,11 +192,7 @@ export default function RequestDetailsPlaceholderScreen({
               pressed && styles.masterInfoPressed,
             ]}
           >
-            <MasterAvatar
-              name={masterName}
-              styles={styles}
-              theme={theme}
-            />
+            <MasterAvatar name={masterName} styles={styles} theme={theme} />
             <View style={styles.masterDetails}>
               <Text variant="bodyBold" numberOfLines={1}>
                 {masterName}
@@ -234,11 +229,7 @@ export default function RequestDetailsPlaceholderScreen({
       {masterPhone ? (
         <View style={styles.phoneRow}>
           <Icon name="phone" size={24} color="text/secondary" />
-          <Text
-            variant="body"
-            numberOfLines={1}
-            style={styles.phoneNumber}
-          >
+          <Text variant="body" numberOfLines={1} style={styles.phoneNumber}>
             {masterPhone}
           </Text>
           <Pressable
@@ -259,12 +250,7 @@ export default function RequestDetailsPlaceholderScreen({
   ) : null;
 
   return (
-    <View
-      style={[
-        styles.screen,
-        { backgroundColor: theme.colors.bg.screen },
-      ]}
-    >
+    <View style={[styles.screen, { backgroundColor: theme.colors.bg.screen }]}>
       <View style={[styles.header, { paddingTop: insets.top }]}>
         <View style={styles.headerRow}>
           <Pressable
@@ -398,7 +384,7 @@ export default function RequestDetailsPlaceholderScreen({
           ) : null}
         </Card>
 
-          {isMaster && issue.status === 'accepted' ? (
+        {isMaster && issue.status === 'accepted' ? (
           <Button
             label="Почати роботу"
             loading={updateStatusMutation.isPending}
@@ -420,7 +406,10 @@ export default function RequestDetailsPlaceholderScreen({
           </Text>
         ) : null}
 
-        {issue.status === 'done' ? (
+        {issue.status === 'done' &&
+        state.status === 'signedIn' &&
+        state.user.role === 'client' &&
+        state.user.id === issue.owner_id ? (
           <Button
             label="Оцінити роботу"
             onPress={() =>
@@ -453,11 +442,7 @@ function MasterAvatar({
       end={{ x: 1, y: 1 }}
       style={styles.masterAvatar}
     >
-      <Text
-        variant="h2"
-        color="onBrand"
-        style={styles.masterInitials}
-      >
+      <Text variant="h2" color="onBrand" style={styles.masterInitials}>
         {getInitials(name)}
       </Text>
     </LinearGradient>
